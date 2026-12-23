@@ -20,6 +20,7 @@ A working answer for investment risk teams, from messy holdings data to a commit
 | Exposures sit in separate systems and don't tie to the ledger | One controlled view by entity, asset class, rating, sector, geography and liquidity tier, with every break logged | `controls.sql`, `report.py` |
 | A deal looks good alone but strains the enterprise | Capital, liquidity, duration and concentration before and after, plus the largest size that fits | `risk.py`: `assess_deal`, `output/sizer.html` |
 | Stress tests are slow to rebuild and hard to defend | Seven repeatable scenarios with stated assumptions, several sized from FRED history | `risk.py`: `scenarios` |
+| Stress tests say what happens, not what it takes to fail | A reverse stress test finds how much worse each scenario must get before a limit breaks, cash runs out or regulators step in | `risk.py`: `reverse_stress` |
 | Models are hard to defend when challenged | Sourced factors, a second capital calculation and a sensitivity table | `output/validation.md` |
 | Limit breaches and weakening credits surface late | Limits warn at 90% of use, and a watchlist flags positions with two or more warning signs | `check_limits`, `watchlist` |
 | AI saves time but is hard to govern | Quoted evidence, automatic checks, named approval and an audit log | `deal_intake.py` |
@@ -77,6 +78,7 @@ python report.py
 - **Stress.** Baa spread and delinquency shocks move from the latest FRED value to the post-2000 peak. Other shocks are judgement.
   Credit losses and downgrades hit capital. Bond price moves do not, because insurers hold bonds at amortised cost;
   they do reduce what can be raised in a liquidity stress.
+- **Reverse stress.** All shocks in a scenario grow together, up to 5x, until RBC falls to 100% or cash stops covering 30 days of outflows. The loss horizon stays at two years.
 - **CRE refinancing.** Mortgages due within 24 months are re-underwritten at the stressed rate and value; half of any shortfall is lost.
 - **New deals.** Funded from Treasuries. A deal is blocked if it causes a breach *or worsens an existing one*.
 - **AI intake.** Each field needs a verbatim quote. Code checks that the quote is in the document and the number is in the quote.
@@ -89,6 +91,7 @@ python report.py
 
 - RBC omits asset concentration charges and smaller components. Insurance, interest rate and business risk charges are inputs.
 - CLOs rated 2.C to 5.C are assumed to be thin tranches, which carry a surcharge.
+- Downgrades are limited to one notch, so extreme credit shocks in the reverse stress test look milder than they would be.
 - Holdings are duration-based, with no cash-flow, prepayment or CLO tranche models.
 - Unrated holdings are treated as NAIC 6 with certain default, so two data gaps raise stress losses until fixed.
 - Quote checks prove a number is in the document, not that it is the right number. That is why a person approves.

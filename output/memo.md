@@ -38,6 +38,9 @@ Source of terms: keyed by hand.
 
 The lowest RBC ratio is 291% at Sample Reinsurance under *Credit recession*. The lowest 30-day liquidity coverage is 0.98x at Sample Annuity under *Liquidity stress*.
 
+Reverse stress: the closest point of failure is Sample Annuity at 0.99x the *Liquidity stress* shocks (29.6% surrender, dollar -5%, rates +197bp, Baa spread +148bp), when cash no longer covers 30 days of outflows.
+Without the new deal, the closest for Sample Life, the proposed buyer, is 1.39x *Liquidity stress*.
+
 ## Data caveats
 
 7 data exceptions are open or treated:

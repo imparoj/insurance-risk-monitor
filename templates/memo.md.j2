@@ -42,6 +42,14 @@ None.
 
 The lowest RBC ratio is {{ "%.0f"|format(worst_rbc) }}% at {{ worst_rbc_at[1] }} under *{{ worst_rbc_at[0] }}*. The lowest 30-day liquidity coverage is {{ "%.2f"|format(worst_liq) }}x at {{ worst_liq_at[1] }} under *{{ worst_liq_at[0] }}*.
 
+{% set r = reverse[0] %}
+{% if r.failure_at <= max_scale %}
+Reverse stress: the closest point of failure is {{ r.legal_entity }} at {{ "%.2f"|format(r.failure_at) }}x the *{{ r.scenario }}* shocks ({{ r.shocks }}), when {{ "cash no longer covers 30 days of outflows" if r.failure_metric == "liquidity_coverage" else "the RBC ratio drops to 100%" }}.
+{% for r in reverse if r.legal_entity == deal.fields.legal_entity and r.failure_at <= max_scale %}{% if loop.first %}
+Without the new deal, the closest for {{ r.legal_entity }}, the proposed buyer, is {{ "%.2f"|format(r.failure_at) }}x *{{ r.scenario }}*.
+{% endif %}{% endfor %}
+{% endif %}
+
 ## Data caveats
 
 {{ exceptions|length }} data exceptions are open or treated:

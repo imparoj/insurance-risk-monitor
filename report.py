@@ -23,6 +23,7 @@ def build():
     deal = load_deal()
     result = risk.assess_deal(pos, liab, deriv, market, limits, deal["fields"])
 
+    reverse = risk.reverse_stress(pos, liab, deriv, market, limits)
     shocked = stress.drop(index="Today", level="scenario")
     worst_rbc, worst_liq = shocked.rbc_ratio.idxmin(), shocked.liquidity_coverage.idxmin()
     exposures = {dim: {e: g.groupby(dim).book_value.sum().rename(index=str).round(1).to_dict()
@@ -35,7 +36,8 @@ def build():
         checks=checks.to_dict("records"), breaches=checks[checks.status == "Breach"].to_dict("records"),
         exceptions=exceptions.to_dict("records"), watch=watch.to_dict("records"), watch_book=watch.book_value.sum(),
         stress=stress.reset_index().to_dict("records"), scenarios=risk.scenarios(market),
-        market=market.to_dict("records"), deal=deal, result=result, deal_rows=result["table"].to_dict("records"),
+        reverse=reverse[reverse.limit_at <= risk.MAX_SCALE].to_dict("records"), reverse_total=len(reverse),
+        max_scale=risk.MAX_SCALE, market=market.to_dict("records"), deal=deal, result=result, deal_rows=result["table"].to_dict("records"),
         dimensions=DIMENSIONS, sizer=sizer_data(pos, liab, deriv, market, limits), ratings=list(zip(risk.BOND, RATINGS)),
         chart_data=dict(exposures=exposures, rbc_limit=float(limits.set_index("metric").limit["stressed_rbc_ratio"]),
                         rbc={e: stress.xs(e, level="legal_entity").rbc_ratio.round(1).to_dict() for e in liab.index}))

@@ -103,6 +103,25 @@ Terms keyed by hand. <a href="sizer.html">Try other sizes and terms</a></p>
 <ul><li><b>Credit recession:</b> Baa spread returns to 2008 peak (+460bp); business defaults x3.5</li><li><b>Higher for longer:</b> Rates +150bp; floating-rate borrowers strain; surrenders rise</li><li><b>CRE refinancing:</b> CRE delinquency returns to 2010 peak (x5.9); values -30%</li><li><b>Consumer deterioration:</b> Card delinquency returns to 2009 peak (x2.4), doubled for ABS</li><li><b>Liquidity stress:</b> Mass surrender with rates +200bp and spreads +150bp</li><li><b>FX collateral:</b> US dollar -20%: FX hedges lose and collateral is called in cash</li><li><b>Capital rule change:</b> Hypothetical: residual charge 45% to 60%, new CLO factors raised by half</li></ul>
 <p class="muted">Calibration: DGS10 5.02 on 2026-12-21, peak 6.79 on 2000-01-20; BAA10Y 1.56 on 2026-12-21, peak 6.16 on 2008-12-04; DRCCLACBS 2.83 on 2026-07-01, peak 6.77 on 2009-04-01; DRCRELEXFACBS 1.48 on 2026-07-01, peak 8.76 on 2010-04-01; DRBLACBS 1.27 on 2026-07-01, peak 4.39 on 2009-07-01.</p></section>
 
+<section><h2>Reverse stress test: what would it take to fail?</h2>
+<p class="muted">Every shock in a scenario is scaled together until something gives. 1.00x is the scenario above. Failure means cash no longer covers 30 days of outflows, or the RBC ratio drops to 100%, where regulators step in.</p>
+<div class="scroll"><table><tr><th>Scenario</th><th>Entity</th><th class="n">Own limit breaks</th><th class="n">Fails</th><th>First to give</th><th>Shocks at failure</th></tr>
+<tr><td>Liquidity stress</td><td>Sample Annuity</td><td class="n">0.70x</td><td class="n"><span class="s Breach">0.99x</span></td><td>Cash</td><td>29.6% surrender, dollar -5%, rates +197bp, Baa spread +148bp</td></tr>
+<tr><td>Liquidity stress</td><td>Sample Life</td><td class="n">1.03x</td><td class="n">1.39x</td><td>Cash</td><td>41.8% surrender, dollar -7%, rates +279bp, Baa spread +209bp</td></tr>
+<tr><td>Liquidity stress</td><td>Sample Reinsurance</td><td class="n">1.11x</td><td class="n">1.51x</td><td>Cash</td><td>45.4% surrender, dollar -8%, rates +302bp, Baa spread +227bp</td></tr>
+<tr><td>Higher for longer</td><td>Sample Annuity</td><td class="n">1.34x</td><td class="n">1.85x</td><td>Cash</td><td>27.8% surrender, rates +278bp, Baa spread +93bp, defaults up to x3.8, equity -19%, property values -19%</td></tr>
+<tr><td>Higher for longer</td><td>Sample Life</td><td class="n">1.82x</td><td class="n">2.44x</td><td>Cash</td><td>36.6% surrender, rates +366bp, Baa spread +122bp, defaults up to x4.7, equity -24%, property values -24%</td></tr>
+<tr><td>Higher for longer</td><td>Sample Reinsurance</td><td class="n">2.00x</td><td class="n">2.65x</td><td>Cash</td><td>39.8% surrender, rates +398bp, Baa spread +133bp, defaults up to x5.0, equity -27%, property values -27%</td></tr>
+<tr><td>FX collateral</td><td>Sample Annuity</td><td class="n">3.32x</td><td class="n">4.69x</td><td>Cash</td><td>14.1% surrender, dollar -94%, rates +235bp</td></tr>
+<tr><td>Credit recession</td><td>Sample Reinsurance</td><td class="n">1.29x</td><td class="n">over 5x</td><td>Capital</td><td>Holds</td></tr>
+<tr><td>Credit recession</td><td>Sample Annuity</td><td class="n">1.47x</td><td class="n">over 5x</td><td>Capital</td><td>Holds</td></tr>
+<tr><td>Credit recession</td><td>Sample Life</td><td class="n">1.97x</td><td class="n">over 5x</td><td>Capital</td><td>Holds</td></tr>
+<tr><td>CRE refinancing</td><td>Sample Reinsurance</td><td class="n">2.08x</td><td class="n">over 5x</td><td>Capital</td><td>Holds</td></tr>
+<tr><td>FX collateral</td><td>Sample Life</td><td class="n">3.64x</td><td class="n">over 5x</td><td>Cash</td><td>Holds</td></tr>
+<tr><td>FX collateral</td><td>Sample Reinsurance</td><td class="n">4.03x</td><td class="n">over 5x</td><td>Cash</td><td>Holds</td></tr>
+</table></div>
+<p class="muted">The other 8 combinations stay within limits up to 5x. Downgrades are limited to one notch, so the model understates how hard an extreme credit shock would hit capital.</p></section>
+
 <section><h2>Watchlist</h2><p class="muted">14 positions, $839mm book value, each with at least two warning signals.</p>
 <div class="scroll"><table><tr><th>Position</th><th>Entity</th><th>Class</th><th>NAIC</th><th class="n">Book $mm</th><th>Signals</th></tr>
 <tr><td>P0819</td><td>Sample Annuity</td><td>Commercial Mortgage</td><td>CM4</td><td class="n">35.8</td><td>Downgraded 2+ notches, Marked below 88% of book, Loan-to-value over 75%, Debt yield under 8%, Mortgage due within 24 months</td></tr>

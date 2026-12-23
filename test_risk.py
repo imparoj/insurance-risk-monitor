@@ -239,3 +239,27 @@ def test_browser_sizer_matches_the_engine(book):
         assert js["maxSize"] == py["max_size"], deal
         assert sorted(b["description"] for b in js["blocking"]) == sorted(py["blocking"])
         assert js["spreadOnCapital"] == pytest.approx(py["spread_on_capital_pct"])
+
+
+def test_first_crossing():
+    coverage = pd.Series({0.0: np.nan, .25: 4.0, .5: 2.0, .75: 4 / 3, 1.0: 1.0})     # coverage = 1 / shock size
+    assert risk._first_crossing(coverage, 1.5) == pytest.approx(2 / 3)
+    assert risk._first_crossing(coverage, .5) == np.inf
+    assert risk._first_crossing(pd.Series({0.0: 90.0, .25: 80.0}), 100) == 0
+
+
+def test_reverse_stress_finds_the_breaking_point(book):
+    pos, liab, deriv, market, limits, _ = book
+    t10 = market.set_index("series").latest["DGS10"]
+    named = {s.name: s for s in risk.scenarios(market)}
+    normal = risk.measure(pos, liab, deriv, market)[1]
+    for name, s in named.items():
+        same = risk.evaluate(pos, liab, deriv, risk.scale_shocks(s, 1, t10), t10)
+        assert same.rbc_ratio.to_dict() == pytest.approx(normal.loc[name].rbc_ratio.to_dict())
+    table = risk.reverse_stress(pos, liab, deriv, market, limits)
+    assert len(table) == len(named) * len(liab) and (table.limit_at <= table.failure_at).all()
+    failing = table[table.failure_at < np.inf]
+    assert len(failing)
+    for r in failing.itertuples():
+        at = risk.evaluate(pos, liab, deriv, risk.scale_shocks(named[r.scenario], r.failure_at, t10), t10)
+        assert at.loc[r.legal_entity, r.failure_metric] == pytest.approx(risk.FAILURE[r.failure_metric], rel=.01)

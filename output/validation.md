@@ -14,6 +14,7 @@ Monitoring limits, comparing stress scenarios and sizing a new investment before
 | Capital formula against NAIC form LR031 | Taxes, portfolio size factor, covariance and operational risk follow the form. |
 | Second calculation of required capital, written separately | Agrees for every legal entity. Runs with the tests. |
 | Stress, refinancing and migration losses | Agree with hand calculations. Run with the tests. |
+| Reverse stress test | Re-running each breaking point gives a ratio within 1% of the failure line. Runs with the tests. |
 | Data controls | All seven planted errors are found. |
 | AI term sheet intake | Evidence checks and approval tested with a stand-in. **Accuracy on live documents has not been measured.** |
 
@@ -74,6 +75,7 @@ The effect is small here because this portfolio holds mostly senior tranches. A 
 | Tax relief on stress losses is ignored | Stressed capital is too low |
 | Duration-based price moves; no cash-flow, prepayment or CLO tranche model | Weakest for large rate moves, mortgages and structured credit |
 | CLOs rated 2.C to 5.C are assumed to be thin tranches | Capital is overstated for thick tranches |
+| Downgrades are limited to one notch, even in the reverse stress test | Capital looks sturdier than it is in extreme credit shocks, so "holds" is not proof of safety |
 | One default multiplier per asset class, with no correlation between names | Clustered losses are understated |
 
 ## Before real use

@@ -225,6 +225,62 @@ def measure(pos, liab, deriv, market):
     }), stress
 
 
+def scale_shocks(s, k, treasury_10y):
+    """The same scenario with every shock k times as large. The loss horizon stays fixed; rates stop at zero."""
+    return replace(
+        s, rate_bp=max(k * s.rate_bp, -100 * treasury_10y), baa_bp=k * s.baa_bp,
+        pd_mult={c: max(0, 1 + k * (m - 1)) for c, m in s.pd_mult.items()},
+        migrate={c: min(1, k * share) for c, share in s.migrate.items()},
+        equity_fall=min(1, k * s.equity_fall), lapse=min(1, k * s.lapse), usd_fall=min(1, k * s.usd_fall),
+        cre_value_fall=None if s.cre_value_fall is None else min(1, k * s.cre_value_fall),
+        residual_factor=min(1, FACTOR["RESIDUAL"] + k * (s.residual_factor - FACTOR["RESIDUAL"])),
+        clo_factor_mult=1 + k * (s.clo_factor_mult - 1))
+
+
+FAILURE = {"rbc_ratio": 100, "liquidity_coverage": 1.0}      # company action level; cash no longer covers outflows
+MAX_SCALE, SCALE_STEP = 5, .25
+
+
+def _first_crossing(value, floor):
+    """Shock size at which value first falls to floor. Share of floor used is near linear, so interpolate it."""
+    used = np.where(value.isna(), 0, np.where(value > 0, floor / value.where(value > 0), 1e9))
+    if not (used >= 1).any():
+        return np.inf
+    i = int(np.argmax(used >= 1))
+    return 0.0 if i == 0 else float(value.index[i - 1] + SCALE_STEP * (1 - used[i - 1]) / (used[i] - used[i - 1]))
+
+
+def reverse_stress(pos, liab, deriv, market, limits):
+    """How many times each scenario's shocks must grow before a limit breaks, and before the insurer fails.
+
+    Infinity means it holds up to MAX_SCALE."""
+    t10 = market.set_index("series").latest["DGS10"]
+    limit = limits.set_index("metric").limit
+    own = {"rbc_ratio": limit["stressed_rbc_ratio"], "liquidity_coverage": limit["stressed_liquidity"]}
+    rows = []
+    for s in scenarios(market):
+        path = pd.concat({k: evaluate(pos, liab, deriv, scale_shocks(s, k, t10), t10)
+                          for k in np.arange(0, MAX_SCALE + SCALE_STEP, SCALE_STEP)})
+        for entity in liab.index:
+            at = path.xs(entity, level=1)
+            breaks = {m: _first_crossing(at[m], floor) for m, floor in own.items()}
+            fails = {m: _first_crossing(at[m], floor) for m, floor in FAILURE.items()}
+            k = min(fails.values())
+            rows.append(dict(scenario=s.name, legal_entity=entity, limit_at=min(breaks.values()), failure_at=k,
+                             limit_metric=min(breaks, key=breaks.get), failure_metric=min(fails, key=fails.get),
+                             shocks=describe_shocks(scale_shocks(s, k, t10)) if k < np.inf else ""))
+    return pd.DataFrame(rows).sort_values(["failure_at", "limit_at"], ignore_index=True)
+
+
+def describe_shocks(s):
+    worst = max(s.pd_mult.values(), default=1)
+    parts = [(s.lapse, f"{s.lapse:.1%} surrender"), (s.usd_fall, f"dollar -{s.usd_fall:.0%}"),
+             (s.rate_bp, f"rates {s.rate_bp:+.0f}bp"), (s.baa_bp, f"Baa spread +{s.baa_bp:.0f}bp"),
+             (worst > 1, f"defaults up to x{worst:.1f}"), (s.equity_fall, f"equity -{s.equity_fall:.0%}"),
+             (s.cre_value_fall, f"property values -{s.cre_value_fall or 0:.0%}")]
+    return ", ".join(text for shock, text in parts if shock)
+
+
 def check_limits(metrics, limits):
     """Long table of every limit by entity. Status: Breach past the limit, Warning from 90% of it."""
     t = metrics.rename_axis("legal_entity").reset_index().melt("legal_entity", var_name="metric").merge(limits)
