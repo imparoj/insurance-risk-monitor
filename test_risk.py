@@ -144,6 +144,15 @@ def test_deal_that_worsens_an_existing_breach_is_blocked(book):
     assert result["blocking"] and result["max_size"] == 0
 
 
+def test_combined_crisis_has_the_full_recession_and_the_full_cash_call(book):
+    pos, liab, deriv, market, *_ = book
+    _, stress = risk.measure(pos, liab, deriv, market)
+    both, recession, run = (stress.loc[n] for n in ("Combined crisis", "Credit recession", "Liquidity stress"))
+    assert both.rbc_ratio.to_dict() == pytest.approx(recession.rbc_ratio.to_dict())      # same losses and downgrades
+    assert both.liquidity_need.to_dict() == pytest.approx(run.liquidity_need.to_dict())  # same surrenders and margin
+    assert (both.liquid_sources < run.liquid_sources).all()
+
+
 def test_the_stated_cash_makes_the_deal_fit(book):
     pos, liab, deriv, market, limits, _ = book
     deal = json.loads((risk.DATA / "deal.json").read_text())["fields"]

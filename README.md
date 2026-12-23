@@ -30,11 +30,11 @@ A working answer for investment risk teams, from messy holdings data to a commit
 
 ## The example
 
-A $350mm data center deal looks fine on capital. But if policyholders cash out while holdings are being downgraded, the buyer runs short of cash. No size fits today: the full deal needs about **$293mm** more cash within 30 days. The [committee memo](output/memo.md) says so, with the options.
+A $350mm data center deal looks fine on capital. But if policyholders cash out during a credit recession, the buyer runs short of cash. No size fits today: the full deal needs about **$312mm** more cash within 30 days. The [committee memo](output/memo.md) says so, with the options.
 
 Change the size, rating, spread, insurer or a backup credit line in the [live deal sizer](https://imparoj.github.io/insurance-risk-monitor/output/sizer.html). It runs in the browser on data exported by `sizer.py`, and a test checks it against the Python engine.
 
-[![Tour: in the deal sizer, $350mm fails for lack of cash, a $300mm credit line makes it fit, and a BB-rated CLO needs far more capital. Then the dashboard's stress, exposure and limit views](docs/tour.gif)](https://imparoj.github.io/insurance-risk-monitor/output/sizer.html)
+[![Tour: in the deal sizer, $350mm fails for lack of cash, a $325mm credit line makes it fit, and a BB-rated CLO needs far more capital. Then the dashboard's stress, exposure and limit views](docs/tour.gif)](https://imparoj.github.io/insurance-risk-monitor/output/sizer.html)
 
 > [!NOTE]
 > All holdings, insurers and deals are synthetic. Limits, balance sheet inputs and default assumptions are illustrative. The market data used to size shocks is real (FRED).
@@ -92,7 +92,7 @@ python report.py
 - RBC omits asset concentration charges and smaller components. Insurance, interest rate and business risk charges are inputs.
 - CLOs rated 2.C to 5.C are assumed to be thin tranches, which carry a surcharge.
 - How far downgrades deepen in the reverse stress test is judgement, not fitted to rating history. So is the quarter of 30-day sale capacity a holding loses per notch.
-- The combined crisis uses the credit recession's downgrades, not its defaults or stock losses.
+- The combined crisis takes two years of credit losses at once, alongside 30 days of surrenders. That makes cash look somewhat tighter than it would be.
 - Holdings are duration-based, with no cash-flow, prepayment or CLO tranche models.
 - Unrated holdings are treated as NAIC 6 with certain default, so two data gaps raise stress losses until fixed.
 - Quote checks prove a number is in the document, not that it is the right number. That is why a person approves.

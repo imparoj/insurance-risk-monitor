@@ -63,11 +63,11 @@ def scenarios(market):
     baa = 100 * (m.peak - m.latest)["BAA10Y"]
     ratio = m.peak / m.latest
     card, cre, biz = ratio["DRCCLACBS"], ratio["DRCRELEXFACBS"], ratio["DRBLACBS"]
-    downgrades = {"*": .25, "Treasury": 0}
+    recession = dict(years=2, pd_mult={"*": biz, "Consumer ABS": card, "RMBS": card} | dict.fromkeys(CRE, cre),
+                     migrate={"*": .25, "Treasury": 0}, equity_fall=.35)
     return [
         Scenario("Credit recession", f"Baa spread returns to 2008 peak (+{baa:.0f}bp); business defaults x{biz:.1f}",
-                 rate_bp=-150, baa_bp=baa, years=2, pd_mult={"*": biz, "Consumer ABS": card, "RMBS": card} |
-                 dict.fromkeys(CRE, cre), migrate=downgrades, equity_fall=.35, lapse=.05),
+                 rate_bp=-150, baa_bp=baa, lapse=.05, **recession),
         Scenario("Higher for longer", "Rates +150bp; floating-rate borrowers strain; surrenders rise",
                  rate_bp=150, baa_bp=50, years=2, pd_mult={"*": 1.3, "Private Credit": 2.5, "CLO": 2.0},
                  migrate={"Private Credit": .30, "Commercial Mortgage": .15}, equity_fall=.10,
@@ -81,8 +81,8 @@ def scenarios(market):
                  migrate={"Consumer ABS": .40, "RMBS": .15}, equity_fall=.10, lapse=.03),
         Scenario("Liquidity stress", "Mass surrender with rates +200bp and spreads +150bp",
                  rate_bp=200, baa_bp=150, lapse=.30, usd_fall=.05),
-        Scenario("Combined crisis", "The liquidity stress, with the credit recession's downgrades at the same time",
-                 rate_bp=200, baa_bp=150, lapse=.30, usd_fall=.05, migrate=downgrades),
+        Scenario("Combined crisis", "The liquidity stress plus the credit recession's defaults, downgrades and stock losses",
+                 rate_bp=200, baa_bp=150, lapse=.30, usd_fall=.05, **recession),
         Scenario("FX collateral", "US dollar -20%: FX hedges lose and collateral is called in cash",
                  rate_bp=50, usd_fall=.20, lapse=.03),
         Scenario("Capital rule change", "Hypothetical: residual charge 45% to 60%, new CLO factors raised by half",
