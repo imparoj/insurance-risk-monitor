@@ -33,7 +33,7 @@ A $350mm data center deal looks fine on capital. Under a liquidity stress it bre
 
 Change the size, rating, spread or insurer in the [live deal sizer](https://imparoj.github.io/insurance-risk-monitor/output/sizer.html). It runs in the browser on data exported by `sizer.py`, and a test checks it against the Python engine.
 
-![Tour of the dashboard: the new deal, stress and exposure charts by legal entity, then risk limits](docs/tour.gif)
+[![Tour: in the deal sizer, $350mm breaks the liquidity limit, $150mm fits, and a BB-rated CLO needs far more capital. Then the dashboard's stress, exposure and limit views](docs/tour.gif)](https://imparoj.github.io/insurance-risk-monitor/output/sizer.html)
 
 > [!NOTE]
 > All holdings, insurers and deals are synthetic. Limits, balance sheet inputs and default assumptions are illustrative. The market data used to size shocks is real (FRED).
