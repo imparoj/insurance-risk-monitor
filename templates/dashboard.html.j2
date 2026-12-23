@@ -55,7 +55,7 @@ Terms {{ "keyed by hand" if deal.origin == "manual" else "drafted by AI and appr
 <div class="scroll"><table><tr><th>Scenario</th><th>Entity</th><th class="n">Own limit breaks</th><th class="n">Fails</th><th>First to give</th><th>Shocks at failure</th></tr>
 {% for r in reverse %}{% set fails = r.failure_at <= max_scale %}<tr><td>{{ r.scenario }}</td><td>{{ r.legal_entity }}</td><td class="n">{{ "%.2f"|format(r.limit_at) }}x</td><td class="n">{% if fails and r.failure_at < 1 %}<span class="s Breach">{{ "%.2f"|format(r.failure_at) }}x</span>{% elif fails %}{{ "%.2f"|format(r.failure_at) }}x{% else %}over {{ max_scale }}x{% endif %}</td><td>{{ "Cash" if (r.failure_metric if fails else r.limit_metric) == "liquidity_coverage" else "Capital" }}</td><td>{{ r.shocks or "Holds" }}</td></tr>
 {% endfor %}</table></div>
-<p class="muted">The other {{ reverse_total - reverse|length }} combinations stay within limits up to {{ max_scale }}x. Downgrades are limited to one notch, so the model understates how hard an extreme credit shock would hit capital.</p></section>
+<p class="muted">The other {{ reverse_total - reverse|length }} combinations stay within limits up to {{ max_scale }}x. Above 1x, more holdings are downgraded and each falls further: at 3x, three times as many fall three notches. That pattern is judgement, not estimated from data.</p></section>
 
 <section><h2>Watchlist</h2><p class="muted">{{ watch|length }} positions, ${{ "{:,.0f}".format(watch_book) }}mm book value, each with at least two warning signals.</p>
 <div class="scroll"><table><tr><th>Position</th><th>Entity</th><th>Class</th><th>NAIC</th><th class="n">Book $mm</th><th>Signals</th></tr>

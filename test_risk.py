@@ -241,6 +241,15 @@ def test_browser_sizer_matches_the_engine(book):
         assert js["spreadOnCapital"] == pytest.approx(py["spread_on_capital_pct"])
 
 
+def test_deeper_downgrades_by_hand():
+    s = risk.Scenario("s", migrate={"*": .5}, notches=2.5)                      # from 2.B: half to 3.A, half to 3.B
+    fallen = (risk.FACTOR["3.A"] + risk.FACTOR["3.B"]) / 2
+    after_tax = (.5 * risk.FACTOR["2.B"] + .5 * fallen) * (1 - .168)
+    assert risk.position_results(one(), s, 4.0).c1.tolist() == pytest.approx([100 * after_tax])
+    assert risk.scale_shocks(s, .5, 4.0).notches == pytest.approx(1.25)
+    assert risk.scale_shocks(risk.Scenario("s"), .5, 4.0).notches == 1          # never less than one notch
+
+
 def test_first_crossing():
     coverage = pd.Series({0.0: np.nan, .25: 4.0, .5: 2.0, .75: 4 / 3, 1.0: 1.0})     # coverage = 1 / shock size
     assert risk._first_crossing(coverage, 1.5) == pytest.approx(2 / 3)

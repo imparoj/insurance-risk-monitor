@@ -78,7 +78,7 @@ python report.py
 - **Stress.** Baa spread and delinquency shocks move from the latest FRED value to the post-2000 peak. Other shocks are judgement.
   Credit losses and downgrades hit capital. Bond price moves do not, because insurers hold bonds at amortised cost;
   they do reduce what can be raised in a liquidity stress.
-- **Reverse stress.** All shocks in a scenario grow together, up to 5x, until RBC falls to 100% or cash stops covering 30 days of outflows. The loss horizon stays at two years.
+- **Reverse stress.** All shocks in a scenario grow together, up to 5x, until RBC falls to 100% or cash stops covering 30 days of outflows. Downgrades spread and deepen together: at 3x, three times as many holdings fall three notches. The loss horizon stays at two years.
 - **CRE refinancing.** Mortgages due within 24 months are re-underwritten at the stressed rate and value; half of any shortfall is lost.
 - **New deals.** Funded from Treasuries. A deal is blocked if it causes a breach *or worsens an existing one*.
 - **AI intake.** Each field needs a verbatim quote. Code checks that the quote is in the document and the number is in the quote.
@@ -91,7 +91,7 @@ python report.py
 
 - RBC omits asset concentration charges and smaller components. Insurance, interest rate and business risk charges are inputs.
 - CLOs rated 2.C to 5.C are assumed to be thin tranches, which carry a surcharge.
-- Downgrades are limited to one notch, so extreme credit shocks in the reverse stress test look milder than they would be.
+- How far downgrades deepen in the reverse stress test is judgement, not fitted to rating history. A downgrade does not make a holding harder to sell.
 - Holdings are duration-based, with no cash-flow, prepayment or CLO tranche models.
 - Unrated holdings are treated as NAIC 6 with certain default, so two data gaps raise stress losses until fixed.
 - Quote checks prove a number is in the document, not that it is the right number. That is why a person approves.

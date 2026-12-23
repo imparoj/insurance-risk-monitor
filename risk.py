@@ -42,7 +42,8 @@ class Scenario:
     baa_bp: float = 0                                  # widening at NAIC 2; scaled by quality elsewhere
     years: float = 0                                   # credit-loss horizon
     pd_mult: dict = field(default_factory=dict)        # by asset class; "*" is the default
-    migrate: dict = field(default_factory=dict)        # share of each class downgraded one notch
+    migrate: dict = field(default_factory=dict)        # share of each class downgraded
+    notches: float = 1                                 # how far they fall; 2.5 means half fall 2 and half fall 3
     equity_fall: float = 0
     cre_value_fall: float | None = None                # not None: re-test loans maturing within 24 months
     lapse: float = 0                                   # share of surrenderable liabilities leaving in 30 days
@@ -105,10 +106,10 @@ def _by_class(pos, mapping, default):
     return pos.asset_class.map(lambda c: mapping.get(c, mapping.get("*", default)))
 
 
-def _notch_down(naic):
+def _notch_down(naic, notches=1):
     for scale in (BOND, CM):
         if naic in scale:
-            return scale[min(scale.index(naic) + 1, len(scale) - 1)]
+            return scale[min(scale.index(naic) + notches, len(scale) - 1)]
     return naic
 
 
@@ -137,8 +138,12 @@ def position_results(pos, s, treasury_10y):
     mv_change = np.maximum(pos.market_value * pct - loss, -pos.market_value)
 
     share = _by_class(pos, s.migrate, 0.0)
-    factor = (1 - share) * _c1_factor(pos.naic, pos.asset_class, s) + \
-        share * _c1_factor(pos.naic.map(_notch_down), pos.asset_class, s)
+    whole, part = divmod(s.notches, 1)
+
+    def fallen(notches):
+        return _c1_factor(pos.naic.map(lambda n: _notch_down(n, int(notches))), pos.asset_class, s)
+
+    factor = (1 - share) * fallen(0) + share * ((1 - part) * fallen(whole) + part * fallen(whole + 1))
     return pd.DataFrame({"loss": loss, "mv_change": mv_change, "c1": (pos.book_value - loss) * factor})
 
 
@@ -226,11 +231,13 @@ def measure(pos, liab, deriv, market):
 
 
 def scale_shocks(s, k, treasury_10y):
-    """The same scenario with every shock k times as large. The loss horizon stays fixed; rates stop at zero."""
+    """The same scenario with every shock k times as large. The loss horizon stays fixed; rates stop at zero.
+
+    Above 1, more holdings are downgraded and each falls further: k times as many, by k notches."""
     return replace(
         s, rate_bp=max(k * s.rate_bp, -100 * treasury_10y), baa_bp=k * s.baa_bp,
         pd_mult={c: max(0, 1 + k * (m - 1)) for c, m in s.pd_mult.items()},
-        migrate={c: min(1, k * share) for c, share in s.migrate.items()},
+        migrate={c: min(1, k * share) for c, share in s.migrate.items()}, notches=max(1, k * s.notches),
         equity_fall=min(1, k * s.equity_fall), lapse=min(1, k * s.lapse), usd_fall=min(1, k * s.usd_fall),
         cre_value_fall=None if s.cre_value_fall is None else min(1, k * s.cre_value_fall),
         residual_factor=min(1, FACTOR["RESIDUAL"] + k * (s.residual_factor - FACTOR["RESIDUAL"])),
@@ -277,6 +284,7 @@ def describe_shocks(s):
     parts = [(s.lapse, f"{s.lapse:.1%} surrender"), (s.usd_fall, f"dollar -{s.usd_fall:.0%}"),
              (s.rate_bp, f"rates {s.rate_bp:+.0f}bp"), (s.baa_bp, f"Baa spread +{s.baa_bp:.0f}bp"),
              (worst > 1, f"defaults up to x{worst:.1f}"), (s.equity_fall, f"equity -{s.equity_fall:.0%}"),
+             (s.migrate, f"downgrades of {s.notches:.1f} notches"),
              (s.cre_value_fall, f"property values -{s.cre_value_fall or 0:.0%}")]
     return ", ".join(text for shock, text in parts if shock)
 
