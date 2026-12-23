@@ -83,6 +83,8 @@ def scenarios(market):
                  rate_bp=200, baa_bp=150, lapse=.30, usd_fall=.05),
         Scenario("Combined crisis", "The liquidity stress plus the credit recession's defaults, downgrades and stock losses",
                  rate_bp=200, baa_bp=150, lapse=.30, usd_fall=.05, **recession),
+        Scenario("2008-style crisis", f"The credit recession (rates -150bp, Baa spread +{baa:.0f}bp) plus mass surrender",
+                 rate_bp=-150, baa_bp=baa, lapse=.30, **recession),      # the dollar rose in 2008, so no FX margin call
         Scenario("FX collateral", "US dollar -20%: FX hedges lose and collateral is called in cash",
                  rate_bp=50, usd_fall=.20, lapse=.03),
         Scenario("Capital rule change", "Hypothetical: residual charge 45% to 60%, new CLO factors raised by half",

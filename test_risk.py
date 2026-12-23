@@ -151,6 +151,10 @@ def test_combined_crisis_has_the_full_recession_and_the_full_cash_call(book):
     assert both.rbc_ratio.to_dict() == pytest.approx(recession.rbc_ratio.to_dict())      # same losses and downgrades
     assert both.liquidity_need.to_dict() == pytest.approx(run.liquidity_need.to_dict())  # same surrenders and margin
     assert (both.liquid_sources < run.liquid_sources).all()
+    like_2008 = stress.loc["2008-style crisis"]      # the recession itself, with surrenders of 30% and no margin calls
+    assert like_2008.rbc_ratio.to_dict() == pytest.approx(recession.rbc_ratio.to_dict())
+    assert like_2008.liquid_sources.to_dict() == pytest.approx(recession.liquid_sources.to_dict())
+    assert like_2008.liquidity_need.to_dict() == pytest.approx((.30 * liab.surrenderable).to_dict())
 
 
 def test_the_stated_cash_makes_the_deal_fit(book):

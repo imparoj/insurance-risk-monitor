@@ -78,7 +78,8 @@ The effect is small here because this portfolio holds mostly senior tranches. A 
 | Duration-based price moves; no cash-flow, prepayment or CLO tranche model | Weakest for large rate moves, mortgages and structured credit |
 | CLOs rated 2.C to 5.C are assumed to be thin tranches | Capital is overstated for thick tranches |
 | In the reverse stress test, the share downgraded and the notches they fall both grow with severity | Judgement, not fitted to rating history. It decides where capital fails in extreme credit shocks |
-| The combined crisis takes two years of credit losses at once, alongside 30 days of surrenders | Cash looks somewhat tighter than it would be |
+| The two crisis scenarios take two years of credit losses at once, alongside 30 days of surrenders | Cash looks somewhat tighter than it would be |
+| The share of bonds that can be sold in 30 days does not shrink when spreads widen; only prices and downgrades respond | Cash is overstated in the 2008-style crisis, when markets froze |
 | One default multiplier per asset class, with no correlation between names | Clustered losses are understated |
 
 ## Before real use
