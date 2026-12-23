@@ -37,19 +37,9 @@ A $350mm data center deal looks fine on capital. Under a liquidity stress it bre
 
 ## How it works
 
-```mermaid
-flowchart LR
-    H[Holdings and ledger] --> C{{SQL controls}}
-    C -->|exceptions| X[Exception log]
-    C -->|clean positions| E[Risk engine]
-    F[FRED history] -->|shock sizes| E
-    T[Term sheet] --> A[Claude drafts terms]
-    A --> Q{{Evidence checks}}
-    Q --> P([Person approves])
-    P --> E
-    E --> D[Dashboard]
-    E --> M[Committee memo]
-```
+<p align="center"><img src="docs/workflow.svg" width="100%" alt="Workflow: holdings pass SQL controls, FRED history sizes the stress shocks, and AI-drafted deal terms need evidence checks and a person's approval. All three feed the risk engine, which produces the dashboard and memo."></p>
+
+Three streams feed one engine. **Holdings** are tested in SQL, and problems are logged. **Market history** sizes the stress shocks. **New deals** are drafted by Claude, checked against the source document, and count only once a person approves.
 
 ## Run it
 
