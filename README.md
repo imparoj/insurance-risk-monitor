@@ -1,4 +1,4 @@
-<p align="center"><img src="output/hero.svg" width="100%" alt="Insurance investment risk monitor: headline results and capital ratio under eight scenarios"></p>
+<p align="center"><a href="https://imparoj.github.io/insurance-risk-monitor/"><img src="output/hero.svg" width="100%" alt="Insurance investment risk monitor: headline results and capital ratio under eight scenarios"></a></p>
 
 <p align="center">
 <img alt="Python" src="https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white">
@@ -11,7 +11,7 @@
 <p align="center"><b>Should a life insurer buy this deal, and how much?</b><br>
 A working answer for investment risk teams, from messy holdings data to a committee-ready memo.</p>
 
-<p align="center"><a href="output/memo.md">Read the memo</a> · <a href="#run-it">Run it</a> · <a href="risk.py">See the engine</a></p>
+<p align="center"><a href="https://imparoj.github.io/insurance-risk-monitor/output/dashboard.html"><b>Open the live dashboard</b></a> · <a href="output/memo.md">Read the memo</a> · <a href="#run-it">Run it</a> · <a href="risk.py">See the engine</a></p>
 
 ## What it solves for an investment risk team
 
