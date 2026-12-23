@@ -13,7 +13,10 @@ As of {{ as_of }}. Synthetic portfolio, fictional companies.
 {% if result.max_size %}
 The largest size that fits within every limit is **${{ result.max_size }}mm**, tested in $25mm steps and funded from Treasuries.
 {% else %}
-No size fits while funded from Treasuries.
+**No size fits while funded from Treasuries.**
+{% if result.cash_short %}
+To buy ${{ "%g"|format(deal.fields.amount_mm) }}mm and meet its liquidity limit, {{ deal.fields.legal_entity }} must first be able to raise about **${{ result.cash_short|round(0, "ceil")|int }}mm more within 30 days**{% if result.cash_short_before %}; it is already ${{ result.cash_short_before|round(0, "ceil")|int }}mm short without the deal{% endif %}. Options are a smaller share of illiquid assets, a committed credit line, or funding from something other than Treasuries.
+{% endif %}
 {% endif %}
 {% else %}
 **${{ "%g"|format(deal.fields.amount_mm) }}mm fits within every limit.** The largest size tested that fits is ${{ result.max_size }}mm.
@@ -27,13 +30,13 @@ Source of terms: {{ "keyed by hand" if deal.origin == "manual" else "drafted by 
 | Measure | Limit | Before | After | Status after |
 |---|---|---|---|---|
 {% for r in deal_rows %}
-| {{ r.description }} | {{ r.direction }} {{ "%g"|format(r.limit) }} | {{ "%.2f"|format(r.value_before) }} | {{ "%.2f"|format(r.value_after) }} | {{ r.status_after }} |
+| {{ r.description }} | {{ r.direction }} {{ "%g"|format(r.limit) }} | {{ r.value_before|num(r.description) }} | {{ r.value_after|num(r.description) }} | {{ r.status_after }} |
 {% endfor %}
 
 ## Existing breaches across the group
 
 {% for b in breaches %}
-- **{{ b.legal_entity }}**: {{ b.description }} is {{ "%.2f"|format(b.value) }} against a limit of {{ "%g"|format(b.limit) }}.
+- **{{ b.legal_entity }}**: {{ b.description }} is {{ b.value|num(b.description) }} against a limit of {{ "%g"|format(b.limit) }}.
 {% else %}
 None.
 {% endfor %}

@@ -63,10 +63,11 @@ def scenarios(market):
     baa = 100 * (m.peak - m.latest)["BAA10Y"]
     ratio = m.peak / m.latest
     card, cre, biz = ratio["DRCCLACBS"], ratio["DRCRELEXFACBS"], ratio["DRBLACBS"]
+    downgrades = {"*": .25, "Treasury": 0}
     return [
         Scenario("Credit recession", f"Baa spread returns to 2008 peak (+{baa:.0f}bp); business defaults x{biz:.1f}",
                  rate_bp=-150, baa_bp=baa, years=2, pd_mult={"*": biz, "Consumer ABS": card, "RMBS": card} |
-                 dict.fromkeys(CRE, cre), migrate={"*": .25, "Treasury": 0}, equity_fall=.35, lapse=.05),
+                 dict.fromkeys(CRE, cre), migrate=downgrades, equity_fall=.35, lapse=.05),
         Scenario("Higher for longer", "Rates +150bp; floating-rate borrowers strain; surrenders rise",
                  rate_bp=150, baa_bp=50, years=2, pd_mult={"*": 1.3, "Private Credit": 2.5, "CLO": 2.0},
                  migrate={"Private Credit": .30, "Commercial Mortgage": .15}, equity_fall=.10,
@@ -80,6 +81,8 @@ def scenarios(market):
                  migrate={"Consumer ABS": .40, "RMBS": .15}, equity_fall=.10, lapse=.03),
         Scenario("Liquidity stress", "Mass surrender with rates +200bp and spreads +150bp",
                  rate_bp=200, baa_bp=150, lapse=.30, usd_fall=.05),
+        Scenario("Combined crisis", "The liquidity stress, with the credit recession's downgrades at the same time",
+                 rate_bp=200, baa_bp=150, lapse=.30, usd_fall=.05, migrate=downgrades),
         Scenario("FX collateral", "US dollar -20%: FX hedges lose and collateral is called in cash",
                  rate_bp=50, usd_fall=.20, lapse=.03),
         Scenario("Capital rule change", "Hypothetical: residual charge 45% to 60%, new CLO factors raised by half",
@@ -193,7 +196,7 @@ def evaluate(pos, liab, deriv, s, treasury_10y):
     collateral = (fx * s.usd_fall).reindex(liab.index, fill_value=0) + \
         (deriv.groupby("legal_entity").dv01.sum() * s.rate_bp).reindex(liab.index, fill_value=0).clip(lower=0)
     need = liab.surrenderable * s.lapse + collateral
-    sources = cash.groupby(ent).sum()
+    sources = cash.groupby(ent).sum() + liab.get("credit_line", 0)      # optional: committed, undrawn credit
     return pd.DataFrame({"loss": loss, "mv_change": r.mv_change.groupby(ent).sum(), "c1": c1o + c1cs,
                          "size_factor": size, "tac": tac, "required_capital": required, "rbc_ratio": 100 * tac / required,
                          "liquid_sources": sources, "liquidity_need": need,
@@ -343,11 +346,14 @@ def assess_deal(pos, liab, deriv, market, limits, deal, step=25):
     """Before/after limits, return on capital, and the largest size that causes or worsens no breach."""
     entity = deal["legal_entity"]
 
-    required = {}
+    required, cash_short = {}, {}
+    floor = limits.set_index("metric").limit
 
     def limits_at(amount):
         m, stress = measure(add_deal(pos, deal, amount) if amount else pos, liab, deriv, market)
         required[amount] = stress.required_capital["Today", entity]
+        own = stress.xs(entity, level="legal_entity")
+        cash_short[amount] = max(0.0, (floor["stressed_liquidity"] * own.liquidity_need - own.liquid_sources).max())
         return check_limits(m.loc[[entity]], limits).set_index("metric")
 
     before, after = limits_at(0), limits_at(deal["amount_mm"])
@@ -365,7 +371,8 @@ def assess_deal(pos, liab, deriv, market, limits, deal, step=25):
     table = before[["description", "limit", "direction", "value", "status"]].join(
         after[["value", "status"]], suffixes=("_before", "_after"))
     el_bp = 1e4 * PD[deal["naic"]] * LGD[deal["asset_class"]]
-    added_capital = (required[deal["amount_mm"]] - required[0]) * limits.set_index("metric").limit["rbc_ratio"] / 100
-    return dict(table=table, max_size=max_size, expected_loss_bp=el_bp,
+    added_capital = (required[deal["amount_mm"]] - required[0]) * floor["rbc_ratio"] / 100
+    return dict(table=table, max_size=max_size, cash_short_before=cash_short[0],
+                cash_short=cash_short[deal["amount_mm"]], expected_loss_bp=el_bp,
                 spread_on_capital_pct=(deal["spread_bp"] - el_bp) / 100 * deal["amount_mm"] / added_capital,
                 blocking=table[blocking(after)].description.tolist())

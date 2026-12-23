@@ -47,7 +47,7 @@ def sizer_data(pos, liab, deriv, market, limits):
             out["stress"].append(dict(
                 bonds=total(r.c1, (scale == "bond") & ~clo & ~treasury, e),
                 other=total(r.c1, clo | (scale == "mortgage"), e), equity=total(r.c1, scale == "equity", e),
-                loss=float(whole.loss[e]), cash=total(cash, everything, e), treasury_cash=total(cash, treasury, e),
+                loss=float(whole.loss[e]), cash=float(whole.liquid_sources[e]), treasury_cash=total(cash, treasury, e),
                 need=float(whole.liquidity_need[e])))
         u = risk.position_results(unit, s, t10)
         shocks.append(dict(name=s.name, rate=s.rate_bp / 1e4, loss=u.loss.tolist(), c1=u.c1.tolist(),

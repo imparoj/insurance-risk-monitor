@@ -26,17 +26,17 @@ Monitoring limits, comparing stress scenarios and sizing a new investment before
 
 ## What moves the answer
 
-One assumption changed at a time. RBC and liquidity show the weakest legal entity. The last column is the largest size of the ${{ "%g"|format(requested) }}mm deal that fits.
+One assumption changed at a time. RBC and liquidity show the weakest legal entity. Deal size is the largest part of the ${{ "%g"|format(requested) }}mm deal that fits. Cash needed is what the buyer must be able to raise within 30 days, on top of today, for the full deal to meet its liquidity limit.
 
-| Change | RBC today | RBC stressed | Liquidity stressed | Breaches | Deal size |
-|---|---|---|---|---|---|
+| Change | RBC today | RBC stressed | Liquidity stressed | Breaches | Deal size | Cash needed |
+|---|---|---|---|---|---|---|
 {% for r in rows %}
-| {{ r.label }} | {{ "%.0f"|format(r.rbc) }}% | {{ "%.0f"|format(r.stressed) }}% | {{ "%.2f"|format(r.liquidity) }}x | {{ r.breaches }} | {{ "$%dmm"|format(r.max_size) if r.max_size else "none" }} |
+| {{ r.label }} | {{ "%.0f"|format(r.rbc) }}% | {{ "%.0f"|format(r.stressed) }}% | {{ "%.2f"|format(r.liquidity) }}x | {{ r.breaches }} | {{ "$%dmm"|format(r.max_size) if r.max_size else "none" }} | {{ "$%dmm"|format(r.cash|round(0, "ceil")) if r.cash else "none" }} |
 {% endfor %}
 
 Sizes are tested in $25mm steps up to twice the request.
 
-**Main finding:** the deal size depends on how much can be sold in 30 days and at what discount, not on the credit or capital assumptions tested. Those liquidity inputs are judgement, so they are the first thing to replace with real data. It also depends on credit and cash trouble not arriving together, which the standard liquidity stress assumes.
+**Main finding:** the deal fails on cash, not on credit or capital. How much depends on what can be sold in 30 days and at what discount, and on credit and cash trouble arriving together. Those inputs are judgement, so they are the first thing to replace with real data.
 
 ## New CLO capital factors
 
@@ -67,7 +67,7 @@ The effect is small here because this portfolio holds mostly senior tranches. A 
 | Duration-based price moves; no cash-flow, prepayment or CLO tranche model | Weakest for large rate moves, mortgages and structured credit |
 | CLOs rated 2.C to 5.C are assumed to be thin tranches | Capital is overstated for thick tranches |
 | In the reverse stress test, the share downgraded and the notches they fall both grow with severity | Judgement, not fitted to rating history. It decides where capital fails in extreme credit shocks |
-| The liquidity stress scenario has no downgrades | Cash is overstated if a credit crisis and mass surrenders arrive together |
+| The combined crisis assumes the recession's downgrades but not its defaults or stock losses | Capital is overstated in that scenario |
 | One default multiplier per asset class, with no correlation between names | Clustered losses are understated |
 
 ## Before real use

@@ -3,6 +3,7 @@ import json
 import shutil
 import subprocess
 import xml.etree.ElementTree as ET
+from math import ceil
 from types import SimpleNamespace as NS
 
 import numpy as np
@@ -124,11 +125,14 @@ def test_deal_is_funded_and_max_size_is_tight(book):
     deal = json.loads((risk.DATA / "deal.json").read_text())["fields"]
     after = risk.add_deal(pos, deal)
     assert after.market_value.sum() == pytest.approx(pos.market_value.sum())
+    assert risk.assess_deal(pos, liab, deriv, market, limits, deal)["max_size"] == 0      # short of cash before the deal
+    limits = limits.assign(limit=limits.limit.where(limits.metric != "stressed_liquidity", 1.4))
     result = risk.assess_deal(pos, liab, deriv, market, limits, deal)
     assert result["blocking"] and 0 < result["max_size"] < deal["amount_mm"]
     fits = risk.assess_deal(pos, liab, deriv, market, limits, deal | {"amount_mm": result["max_size"]})
     too_big = risk.assess_deal(pos, liab, deriv, market, limits, deal | {"amount_mm": result["max_size"] + 25})
     assert not fits["blocking"] and too_big["blocking"]
+    assert fits["cash_short"] == 0 < too_big["cash_short"] < result["cash_short"]
     with pytest.raises(ValueError):
         risk.add_deal(pos, deal, 1e6)
 
@@ -138,6 +142,15 @@ def test_deal_that_worsens_an_existing_breach_is_blocked(book):
     deal = json.loads((risk.DATA / "deal.json").read_text())["fields"] | {"legal_entity": "Sample Annuity"}
     result = risk.assess_deal(pos, liab, deriv, market, limits, deal)
     assert result["blocking"] and result["max_size"] == 0
+
+
+def test_the_stated_cash_makes_the_deal_fit(book):
+    pos, liab, deriv, market, limits, _ = book
+    deal = json.loads((risk.DATA / "deal.json").read_text())["fields"]
+    short = risk.assess_deal(pos, liab, deriv, market, limits, deal)["cash_short"]
+    enough, less = (risk.assess_deal(pos, liab.assign(credit_line=x), deriv, market, limits, deal)
+                    for x in (short + .01, short - 1))
+    assert not enough["blocking"] and enough["max_size"] >= deal["amount_mm"] and less["blocking"]
 
 
 GOOD = {
@@ -200,7 +213,7 @@ def test_report_builds():
     context = report.build()
     html = (report.HERE / "output" / "dashboard.html").read_text()
     ET.parse(report.HERE / "output" / "hero.svg")
-    assert f"**${context['result']['max_size']}mm**" in (report.HERE / "README.md").read_text()    # headline is current
+    assert f"**${ceil(context['result']['cash_short'])}mm**" in (report.HERE / "README.md").read_text()    # headline is current
     assert context["breaches"] and "nan" not in html.lower().replace("nance", "").replace("finan", "")
 
 
@@ -211,39 +224,35 @@ def test_sensitivities_restore_the_model():
     base = rows[0]
     assert by["Default rates doubled"]["stressed"] < base["stressed"]
     assert by["Half of today's 30-day sale capacity"]["liquidity"] < base["liquidity"]
-    assert by["Recession downgrades hit during the liquidity stress"]["liquidity"] < base["liquidity"]
+    assert by["Combined crisis scenario left out"]["liquidity"] > base["liquidity"]
     assert by["No portfolio size factor"]["rbc"] > base["rbc"]
     assert risk.PD["1.A"] == .0001 and risk.THIN_CLO_SURCHARGE == .1177
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="needs Node.js")
-@pytest.mark.parametrize("count, downgrades", [(18, False), (6, True)])
-def test_browser_sizer_matches_the_engine(book, monkeypatch, count, downgrades):
+def test_browser_sizer_matches_the_engine(book):
     """The website's JavaScript must give the same answer as risk.py for varied deals."""
     from sizer import CLASSES, sizer_data
     pos, liab, deriv, market, limits, _ = book
-    if downgrades:      # downgrades in the scenario that sets the worst liquidity, so the lost sale capacity matters
-        standard = risk.scenarios(market)
-        monkeypatch.setattr(risk, "scenarios", lambda _: [
-            risk.replace(s, migrate={"*": .5, "Treasury": 0}, notches=2) if s.name == "Liquidity stress" else s
-            for s in standard])
     rng = np.random.default_rng(1)
     deals = [dict(issuer="New", sector="S", legal_entity=liab.index[i % 3], asset_class=CLASSES[i % 6],
                   naic=str(rng.choice(risk.BOND)), amount_mm=int(rng.integers(1, 24)) * 25,
                   spread_bp=int(rng.integers(50, 600)), rate_duration=round(rng.uniform(0, 14), 1),
-                  spread_duration=round(rng.uniform(0, 14), 1)) for i in range(count)]
+                  spread_duration=round(rng.uniform(0, 14), 1), credit_line=i % 4 * 200) for i in range(18)]
     script = (risk.DATA.parent / "templates" / "sizer.js").read_text() + (
         f"const D={json.dumps(sizer_data(pos, liab, deriv, market, limits))};"
         f"console.log(JSON.stringify({json.dumps(deals)}.map(d => assessDeal(D, d, 2 * d.amount_mm))))")
     browser = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
     for deal, js in zip(deals, browser):
-        py = risk.assess_deal(pos, liab, deriv, market, limits, deal)
+        line = liab.assign(credit_line=deal["credit_line"])
+        py = risk.assess_deal(pos, line, deriv, market, limits, deal)
         for side in ("before", "after"):
             got = {row["metric"]: row for row in js[side]}
             for metric, row in py["table"].iterrows():
                 assert got[metric]["value"] == pytest.approx(row[f"value_{side}"]), (deal, side, metric)
                 assert got[metric]["status"] == row[f"status_{side}"], (deal, side, metric)
         assert js["maxSize"] == py["max_size"], deal
+        assert js["cashShort"] == pytest.approx(py["cash_short"]), deal
         assert sorted(b["description"] for b in js["blocking"]) == sorted(py["blocking"])
         assert js["spreadOnCapital"] == pytest.approx(py["spread_on_capital_pct"])
 

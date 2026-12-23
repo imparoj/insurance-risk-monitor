@@ -13,7 +13,7 @@ form output{float:right;color:var(--ink);font-weight:600;font-variant-numeric:ta
 button{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:6px;padding:7px 12px;margin-top:18px;cursor:pointer}
 .verdict{border-left:4px solid var(--good);padding:4px 0 4px 16px;margin-top:20px;min-height:66px}.verdict.no{border-color:var(--critical)}
 .verdict b{display:block;font-size:24px;line-height:1.3}
-.facts{display:flex;flex-wrap:wrap;gap:8px 32px;margin:18px 0 6px}.facts b{display:block;font-size:20px;font-weight:600}
+.facts{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0 0 6px}.facts b{display:block;font-size:20px;font-weight:600}
 .m{padding:11px 0;border-top:1px solid var(--line)}.m-top{display:flex;justify-content:space-between;gap:12px;font-size:14px}
 .m-top .n{white-space:nowrap}.meter{position:relative;height:10px;margin-top:7px;background:var(--line);border-radius:5px}
 .fill{height:10px;border-radius:5px;background:var(--series);transition:width .2s}.fill.Breach{background:var(--critical)}.fill.Warning{background:var(--warning)}
@@ -37,27 +37,30 @@ button{font:inherit;color:inherit;background:none;border:1px solid var(--line);b
 <label>Spread over Treasuries <output></output><input type="range" name="spread_bp" min="0" max="1000" step="5"></label>
 <label>Rate duration <output></output><input type="range" name="rate_duration" min="0" max="15" step="0.1"></label>
 <label>Spread duration <output></output><input type="range" name="spread_duration" min="0" max="15" step="0.1"></label>
+<label>New credit line (30-day cash) <output></output><input type="range" name="credit_line" min="0" max="1000" step="25" value="0"></label>
 <button type="button" id="reset">Back to the example deal</button>
 </form></section>
 <section>
 <div class="facts">
 <div><span class="muted">Largest size that fits</span><b id="max"></b></div>
-<div><span class="muted">Required capital added</span><b id="added"></b></div>
+<div><span class="muted">Extra cash needed</span><b id="cash"></b></div>
+<div><span class="muted">Added capital</span><b id="added"></b></div>
 <div><span class="muted">Expected loss a year</span><b id="el"></b></div>
-<div><span class="muted">Spread on added capital</span><b id="roc"></b></div>
+<div><span class="muted">Spread on capital</span><b id="roc"></b></div>
 </div>
 <p class="muted">Bars show how much of each limit is used. Dashed line: the limit. Solid mark: before the deal.</p>
 <div id="meters"></div>
 </section>
 </div>
-<p class="muted" style="margin-top:20px">Spread on added capital is after expected loss, before tax and expenses, with capital held at the RBC limit. Sizes are tested in $25mm steps. The answer depends heavily on liquidity assumptions; see the <a href="https://github.com/imparoj/insurance-risk-monitor/blob/main/output/validation.md">validation note</a>.</p>
+<p class="muted" style="margin-top:20px">Extra cash needed is what the insurer must be able to raise within 30 days, on top of today, to meet its liquidity limit after the deal. A committed, undrawn credit line counts as cash; its cost is not modelled. Added capital is the increase in required capital. Spread on capital is after expected loss, before tax and expenses, with capital held at the RBC limit. Sizes are tested in $25mm steps. The answer depends heavily on liquidity assumptions; see the <a href="https://github.com/imparoj/insurance-risk-monitor/blob/main/output/validation.md">validation note</a>.</p>
 </main>
 <script>
 {% include "sizer.js" %}
 const D = {{ sizer|tojson }}, EXAMPLE = {{ deal.fields|tojson }}, $ = id => document.getElementById(id), form = $('f');
-const units = { amount_mm: v => '$' + (+v).toLocaleString() + 'mm', spread_bp: v => v + 'bp', rate_duration: v => (+v).toFixed(1) + ' years', spread_duration: v => (+v).toFixed(1) + ' years' };
+const money = v => '$' + (+v).toLocaleString() + 'mm';
+const units = { amount_mm: money, credit_line: money, spread_bp: v => v + 'bp', rate_duration: v => (+v).toFixed(1) + ' years', spread_duration: v => (+v).toFixed(1) + ' years' };
 const make = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text !== undefined) x.textContent = text; return x; };
-const show = r => r.value.toFixed(r.metric.includes('rbc') ? 0 : 2);
+const show = r => r.value.toFixed(r.metric.includes('rbc') ? 0 : r.metric === 'stressed_liquidity' ? 3 : 2);
 function draw() {
   const size = form.amount_mm;
   size.max = Math.floor(D.entities[form.legal_entity.value].treasury_market / 25) * 25;   // cannot sell more than it holds
@@ -69,7 +72,7 @@ function draw() {
   const why = no ? 'It breaches, or further breaches: ' + r.blocking.map(b => b.description).join('; ') + '.'
     : already ? `${already} existing ${already > 1 ? 'breaches are' : 'breach is'} not made worse.` : 'No limit is breached.';
   $('verdict').className = 'verdict' + (no ? ' no' : ''); $('verdict').replaceChildren(head, make('span', '', why));
-  $('max').textContent = r.maxSize ? units.amount_mm(r.maxSize) : 'None'; $('added').textContent = '$' + r.added.toFixed(1) + 'mm';
+  $('max').textContent = r.maxSize ? units.amount_mm(r.maxSize) : 'None'; $('cash').textContent = '$' + Math.ceil(r.cashShort) + 'mm'; $('added').textContent = '$' + r.added.toFixed(1) + 'mm';
   $('el').textContent = r.expectedLoss.toFixed(1) + 'bp'; $('roc').textContent = r.added > 0 ? r.spreadOnCapital.toFixed(0) + '%' : 'n/a';
   $('meters').replaceChildren(...r.after.map((a, i) => {
     const b = r.before[i], row = make('div', 'm'), top = make('div', 'm-top'), meter = make('div', 'meter'), fill = make('div', 'fill ' + a.status);
@@ -79,7 +82,7 @@ function draw() {
     fill.style.width = pos(a.used); at.style.left = pos(b.used); cap.style.left = pos(1); meter.append(fill, cap, at); row.append(top, meter); return row;
   }));
 }
-function example() { form.amount_mm.max = 5000; for (const k in EXAMPLE) if (form[k]) form[k].value = EXAMPLE[k]; draw(); }
+function example() { form.amount_mm.max = 5000; form.credit_line.value = 0; for (const k in EXAMPLE) if (form[k]) form[k].value = EXAMPLE[k]; draw(); }
 form.oninput = draw; form.onsubmit = e => e.preventDefault(); $('reset').onclick = example; example();
 </script>
 </body></html>

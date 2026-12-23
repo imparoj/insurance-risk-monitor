@@ -17,11 +17,8 @@ def scaled(mapping, by, cap=1.0):
 STANDARD_SCENARIOS = risk.scenarios
 
 
-def downgrades_in_liquidity_stress(market):
-    """Add the credit recession's downgrades to the liquidity stress."""
-    all_ = {s.name: s for s in STANDARD_SCENARIOS(market)}
-    both = risk.replace(all_["Liquidity stress"], migrate=all_["Credit recession"].migrate)
-    return list((all_ | {"Liquidity stress": both}).values())
+def without_combined_crisis(market):
+    return [s for s in STANDARD_SCENARIOS(market) if s.name != "Combined crisis"]
 
 
 CHALLENGES = [  # label, name in risk.py, replacement value
@@ -31,7 +28,7 @@ CHALLENGES = [  # label, name in risk.py, replacement value
     ("Only non-Treasury sale capacity halved", "SELLABLE_30D", scaled(risk.SELLABLE_30D, .5) | {1: 1.0}),
     ("Sale haircuts doubled", "SALE_HAIRCUT", scaled(risk.SALE_HAIRCUT, 2)),
     ("Downgrades cut sale capacity twice as much", "DOWNGRADE_SALE_CUT", .5),
-    ("Recession downgrades hit during the liquidity stress", "scenarios", downgrades_in_liquidity_stress),
+    ("Combined crisis scenario left out", "scenarios", without_combined_crisis),
     ("Whole refinancing shortfall lost", "REFI_DEFAULT", 1.0),
     ("No portfolio size factor", "SIZE_BANDS", [(float("inf"), 1.0)]),
     ("No thin-tranche CLO surcharge", "THIN_CLO_SURCHARGE", 0.0),
@@ -44,10 +41,11 @@ def results():
 
     def run(label, book=pos):
         metrics, stress = risk.measure(book, liab, deriv, market)
+        result = risk.assess_deal(book, liab, deriv, market, limits, deal)
         return dict(label=label, rbc=metrics.rbc_ratio.min(), stressed=metrics.stressed_rbc_ratio.min(),
                     liquidity=metrics.stressed_liquidity.min(),
                     breaches=int((risk.check_limits(metrics, limits).status == "Breach").sum()),
-                    max_size=risk.assess_deal(book, liab, deriv, market, limits, deal)["max_size"])
+                    max_size=result["max_size"], cash=result["cash_short"])
 
     rows = [run("**Model as built**")]
     for label, name, value in CHALLENGES:

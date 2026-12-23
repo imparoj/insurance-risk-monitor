@@ -26,26 +26,26 @@ Monitoring limits, comparing stress scenarios and sizing a new investment before
 
 ## What moves the answer
 
-One assumption changed at a time. RBC and liquidity show the weakest legal entity. The last column is the largest size of the $350mm deal that fits.
+One assumption changed at a time. RBC and liquidity show the weakest legal entity. Deal size is the largest part of the $350mm deal that fits. Cash needed is what the buyer must be able to raise within 30 days, on top of today, for the full deal to meet its liquidity limit.
 
-| Change | RBC today | RBC stressed | Liquidity stressed | Breaches | Deal size |
-|---|---|---|---|---|---|
-| **Model as built** | 357% | 291% | 0.98x | 5 | $150mm |
-| Default rates doubled | 357% | 263% | 0.98x | 7 | $150mm |
-| Loss severity up by a quarter | 357% | 285% | 0.98x | 5 | $150mm |
-| Half of today's 30-day sale capacity | 357% | 291% | 0.49x | 7 | none |
-| Only non-Treasury sale capacity halved | 357% | 291% | 0.70x | 7 | none |
-| Sale haircuts doubled | 357% | 291% | 0.95x | 6 | none |
-| Downgrades cut sale capacity twice as much | 357% | 291% | 0.98x | 5 | $150mm |
-| Recession downgrades hit during the liquidity stress | 357% | 291% | 0.95x | 6 | none |
-| Whole refinancing shortfall lost | 357% | 291% | 0.98x | 5 | $150mm |
-| No portfolio size factor | 417% | 345% | 0.98x | 5 | $150mm |
-| No thin-tranche CLO surcharge | 357% | 293% | 0.98x | 5 | $150mm |
-| Two unrated holdings treated as 2.B, not NAIC 6 | 357% | 291% | 0.98x | 5 | $150mm |
+| Change | RBC today | RBC stressed | Liquidity stressed | Breaches | Deal size | Cash needed |
+|---|---|---|---|---|---|---|
+| **Model as built** | 357% | 291% | 0.95x | 6 | none | $293mm |
+| Default rates doubled | 357% | 263% | 0.95x | 8 | none | $293mm |
+| Loss severity up by a quarter | 357% | 285% | 0.95x | 6 | none | $293mm |
+| Half of today's 30-day sale capacity | 357% | 291% | 0.47x | 7 | none | $2059mm |
+| Only non-Treasury sale capacity halved | 357% | 291% | 0.68x | 7 | none | $1368mm |
+| Sale haircuts doubled | 357% | 291% | 0.91x | 6 | none | $429mm |
+| Downgrades cut sale capacity twice as much | 357% | 291% | 0.91x | 6 | none | $436mm |
+| Combined crisis scenario left out | 357% | 291% | 0.98x | 5 | $150mm | $149mm |
+| Whole refinancing shortfall lost | 357% | 291% | 0.95x | 6 | none | $293mm |
+| No portfolio size factor | 417% | 345% | 0.95x | 6 | none | $293mm |
+| No thin-tranche CLO surcharge | 357% | 293% | 0.95x | 6 | none | $293mm |
+| Two unrated holdings treated as 2.B, not NAIC 6 | 357% | 291% | 0.95x | 6 | none | $290mm |
 
 Sizes are tested in $25mm steps up to twice the request.
 
-**Main finding:** the deal size depends on how much can be sold in 30 days and at what discount, not on the credit or capital assumptions tested. Those liquidity inputs are judgement, so they are the first thing to replace with real data. It also depends on credit and cash trouble not arriving together, which the standard liquidity stress assumes.
+**Main finding:** the deal fails on cash, not on credit or capital. How much depends on what can be sold in 30 days and at what discount, and on credit and cash trouble arriving together. Those inputs are judgement, so they are the first thing to replace with real data.
 
 ## New CLO capital factors
 
@@ -78,7 +78,7 @@ The effect is small here because this portfolio holds mostly senior tranches. A 
 | Duration-based price moves; no cash-flow, prepayment or CLO tranche model | Weakest for large rate moves, mortgages and structured credit |
 | CLOs rated 2.C to 5.C are assumed to be thin tranches | Capital is overstated for thick tranches |
 | In the reverse stress test, the share downgraded and the notches they fall both grow with severity | Judgement, not fitted to rating history. It decides where capital fails in extreme credit shocks |
-| The liquidity stress scenario has no downgrades | Cash is overstated if a credit crisis and mass surrenders arrive together |
+| The combined crisis assumes the recession's downgrades but not its defaults or stock losses | Capital is overstated in that scenario |
 | One default multiplier per asset class, with no correlation between names | Clustered losses are understated |
 
 ## Before real use

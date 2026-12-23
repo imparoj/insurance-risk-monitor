@@ -20,11 +20,11 @@
 
 <section>
 <h2>New deal: {{ deal.fields.issuer }}</h2>
-<p>{% if result.blocking %}At ${{ "%g"|format(deal.fields.amount_mm) }}mm the deal breaches a limit or worsens a breach. {% if result.max_size %}<b>${{ result.max_size }}mm is the largest size that fits.</b>{% else %}<b>No size fits.</b>{% endif %}{% else %}<b>${{ "%g"|format(deal.fields.amount_mm) }}mm fits within every limit.</b>{% endif %}
+<p>{% if result.blocking %}At ${{ "%g"|format(deal.fields.amount_mm) }}mm the deal breaches a limit or worsens a breach. {% if result.max_size %}<b>${{ result.max_size }}mm is the largest size that fits.</b>{% else %}<b>No size fits.</b> {{ deal.fields.legal_entity }} would need about ${{ result.cash_short|round(0, "ceil")|int }}mm more 30-day cash to meet its liquidity limit.{% endif %}{% else %}<b>${{ "%g"|format(deal.fields.amount_mm) }}mm fits within every limit.</b>{% endif %}
  Funded from {{ deal.fields.legal_entity }}'s Treasuries. NAIC {{ deal.fields.naic }}, {{ "%g"|format(deal.fields.spread_bp) }}bp spread, {{ "%.0f"|format(result.spread_on_capital_pct) }}% loss-adjusted spread on the capital it adds.
 Terms {{ "keyed by hand" if deal.origin == "manual" else "drafted by AI and approved by " ~ deal.approval.by }}. <a href="sizer.html">Try other sizes and terms</a></p>
 <div class="scroll"><table><tr><th>Measure</th><th class="n">Limit</th><th class="n">Before</th><th class="n">After</th><th>Status after</th></tr>
-{% for r in deal_rows %}<tr><td>{{ r.description }}</td><td class="n">{{ r.direction }} {{ "%g"|format(r.limit) }}</td><td class="n">{{ "%.2f"|format(r.value_before) }}</td><td class="n">{{ "%.2f"|format(r.value_after) }}</td><td><span class="s {{ r.status_after }}">{{ r.status_after }}</span></td></tr>
+{% for r in deal_rows %}<tr><td>{{ r.description }}</td><td class="n">{{ r.direction }} {{ "%g"|format(r.limit) }}</td><td class="n">{{ r.value_before|num(r.description) }}</td><td class="n">{{ r.value_after|num(r.description) }}</td><td><span class="s {{ r.status_after }}">{{ r.status_after }}</span></td></tr>
 {% endfor %}</table></div>
 </section>
 
@@ -39,7 +39,7 @@ Terms {{ "keyed by hand" if deal.origin == "manual" else "drafted by AI and appr
 
 <section><h2>Risk limits</h2><p class="muted">Warning starts at 90% of a limit.</p>
 <div class="scroll"><table><tr><th>Measure</th><th class="n">Limit</th>{% for e in entities %}<th>{{ e }}</th>{% endfor %}</tr>
-{% for group in checks|groupby("metric") %}<tr><td>{{ group.list[0].description }}</td><td class="n">{{ group.list[0].direction }} {{ "%g"|format(group.list[0].limit) }}</td>{% for e in entities %}{% for r in group.list if r.legal_entity == e %}<td><span class="s {{ r.status }}">{{ "%.2f"|format(r.value) }} {{ r.status }}</span></td>{% endfor %}{% endfor %}</tr>
+{% for group in checks|groupby("metric") %}<tr><td>{{ group.list[0].description }}</td><td class="n">{{ group.list[0].direction }} {{ "%g"|format(group.list[0].limit) }}</td>{% for e in entities %}{% for r in group.list if r.legal_entity == e %}<td><span class="s {{ r.status }}">{{ r.value|num(r.description) }} {{ r.status }}</span></td>{% endfor %}{% endfor %}</tr>
 {% endfor %}</table></div></section>
 
 <section><h2>Stress results</h2>

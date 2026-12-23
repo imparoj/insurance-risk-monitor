@@ -1,5 +1,6 @@
 """Run everything and write output/: dashboard.html and sizer.html (interactive), memo.md (committee one-pager), hero.svg (README)."""
 import json
+from math import ceil
 from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader
@@ -44,6 +45,7 @@ def build():
     env = Environment(loader=FileSystemLoader(HERE / "templates"), autoescape=True, trim_blocks=True,
                       lstrip_blocks=True)
     env.policies["json.dumps_kwargs"] = {"sort_keys": False}      # keep scenario order in the chart
+    env.filters["num"] = lambda value, what: f"{value:.{3 if 'coverage' in what else 2}f}"      # 1.497 is not 1.50
     plain = env.overlay(autoescape=False)
     out = HERE / "output"
     out.mkdir(exist_ok=True)
@@ -57,5 +59,6 @@ def build():
 if __name__ == "__main__":
     c = build()
     print(f"{len(c['breaches'])} limit breaches, {len(c['exceptions'])} data exceptions, {len(c['watch'])} watchlist names")
-    print(f"Deal: ${c['deal']['fields']['amount_mm']:g}mm requested, ${c['result']['max_size']}mm fits within limits")
+    print(f"Deal: ${c['deal']['fields']['amount_mm']:g}mm requested, ${c['result']['max_size']}mm fits within limits, "
+          f"${ceil(c['result']['cash_short'])}mm more cash needed")
     print("Wrote dashboard.html, sizer.html, memo.md and hero.svg to output/")

@@ -15,7 +15,8 @@ function measureDeal(D, deal, amount) {
   v.top_issuer_pct = 100 * Math.max(E.top_issuer, amount) / book;
   v.duration_gap = (E.years - E.treasury_years * sold + amount * deal.rate_duration) / E.market;
   const size = sizeFactor(D, E.issuers + (on ? 1 : 0));
-  let worstRbc = Infinity, worstCash = Infinity;
+  const cashFloor = D.limits.find(l => l.metric === 'stressed_liquidity').limit;
+  let worstRbc = Infinity, worstCash = Infinity, cashShort = 0;
   const worst = {};
   let required;
   D.shocks.forEach((s, i) => {
@@ -28,7 +29,8 @@ function measureDeal(D, deal, amount) {
     if (rbc < worstRbc) { worstRbc = rbc; worst.stressed_rbc_ratio = s.name; }
     const price = -deal.rate_duration * s.rate + deal.rate_duration ** 2 / 180 * s.rate ** 2 - deal.spread_duration * s.spread[unit];
     const left = Math.max(1 + price - s.loss[unit], 0) * amount;
-    const cash = e.cash - e.treasury_cash * sold + left * s.saleable[unit] * D.cash_share[D.tiers[deal.asset_class]];
+    const cash = e.cash + (deal.credit_line || 0) - e.treasury_cash * sold + left * s.saleable[unit] * D.cash_share[D.tiers[deal.asset_class]];
+    cashShort = Math.max(cashShort, cashFloor * e.need - cash);
     if (e.need > 0 && cash / e.need < worstCash) { worstCash = cash / e.need; worst.stressed_liquidity = s.name; }
   });
   v.stressed_rbc_ratio = worstRbc; v.stressed_liquidity = worstCash;
@@ -37,7 +39,7 @@ function measureDeal(D, deal, amount) {
     const used = l.direction === 'max' ? Math.abs(value) / l.limit : value > 0 ? l.limit / value : Infinity;
     return { ...l, value, used, status: used > 1 ? 'Breach' : used >= 0.9 ? 'Warning' : 'OK', scenario: worst[l.metric] };
   });
-  return { rows, required };
+  return { rows, required, cashShort };
 }
 function assessDeal(D, deal, cap) {
   const before = measureDeal(D, deal, 0), after = measureDeal(D, deal, deal.amount_mm);
@@ -47,7 +49,7 @@ function assessDeal(D, deal, cap) {
   for (let s = 25; s <= most && !blocking(measureDeal(D, deal, s)).length; s += 25) maxSize = s;
   const unit = D.classes.indexOf(deal.asset_class) * D.naics.length + D.naics.indexOf(deal.naic);
   const capital = (after.required - before.required) * D.limits.find(l => l.metric === 'rbc_ratio').limit / 100;
-  return { before: before.rows, after: after.rows, blocking: blocking(after), maxSize,
+  return { before: before.rows, after: after.rows, blocking: blocking(after), maxSize, cashShort: after.cashShort,
     expectedLoss: D.expected_loss_bp[unit], added: after.required - before.required,
     spreadOnCapital: (deal.spread_bp - D.expected_loss_bp[unit]) / 100 * deal.amount_mm / capital };
 }
