@@ -1,4 +1,4 @@
-"""Run everything and write output/: dashboard.html (interactive), memo.md (committee one-pager), hero.svg (README)."""
+"""Run everything and write output/: dashboard.html and sizer.html (interactive), memo.md (committee one-pager), hero.svg (README)."""
 import json
 from pathlib import Path
 
@@ -6,10 +6,13 @@ from jinja2 import Environment, FileSystemLoader
 
 import risk
 from deal_intake import load_deal
+from sizer import sizer_data
 
 HERE = Path(__file__).parent
 DIMENSIONS = {"asset_class": "Asset class", "naic": "NAIC designation", "sector": "Sector", "geography": "Geography",
               "liquidity_tier": "Liquidity tier (1 = most liquid)", "currency": "Currency"}
+
+RATINGS = "AAA AA+ AA AA- A+ A A- BBB+ BBB BBB- BB+ BB BB- B+ B B- CCC+ CCC CCC- D".split()
 
 
 def build():
@@ -33,7 +36,7 @@ def build():
         exceptions=exceptions.to_dict("records"), watch=watch.to_dict("records"), watch_book=watch.book_value.sum(),
         stress=stress.reset_index().to_dict("records"), scenarios=risk.scenarios(market),
         market=market.to_dict("records"), deal=deal, result=result, deal_rows=result["table"].to_dict("records"),
-        dimensions=DIMENSIONS,
+        dimensions=DIMENSIONS, sizer=sizer_data(pos, liab, deriv, market, limits), ratings=list(zip(risk.BOND, RATINGS)),
         chart_data=dict(exposures=exposures, rbc_limit=float(limits.set_index("metric").limit["stressed_rbc_ratio"]),
                         rbc={e: stress.xs(e, level="legal_entity").rbc_ratio.round(1).to_dict() for e in liab.index}))
     env = Environment(loader=FileSystemLoader(HERE / "templates"), autoescape=True, trim_blocks=True,
@@ -43,6 +46,7 @@ def build():
     out = HERE / "output"
     out.mkdir(exist_ok=True)
     (out / "dashboard.html").write_text(env.get_template("dashboard.html.j2").render(context))
+    (out / "sizer.html").write_text(env.get_template("sizer.html.j2").render(context))
     (out / "hero.svg").write_text(env.get_template("hero.svg.j2").render(context))
     (out / "memo.md").write_text(plain.get_template("memo.md.j2").render(context))
     return context
@@ -52,4 +56,4 @@ if __name__ == "__main__":
     c = build()
     print(f"{len(c['breaches'])} limit breaches, {len(c['exceptions'])} data exceptions, {len(c['watch'])} watchlist names")
     print(f"Deal: ${c['deal']['fields']['amount_mm']:g}mm requested, ${c['result']['max_size']}mm fits within limits")
-    print("Wrote output/dashboard.html, output/memo.md and output/hero.svg")
+    print("Wrote dashboard.html, sizer.html, memo.md and hero.svg to output/")

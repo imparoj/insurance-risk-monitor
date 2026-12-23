@@ -8,7 +8,7 @@
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--page:#111;--surface:#191919;--ink:#efefef;--muted:#9c9c9c;--line:#333;--series:#338ced}}
 *{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
 main{max-width:1120px;margin:auto;padding:32px 20px}h1{font-size:26px;margin:0}h2{font-size:18px;margin:0 0 4px}
-p{margin:0 0 12px;max-width:75ch}.muted{color:var(--muted);font-size:13px}
+a{color:var(--series)}p{margin:0 0 12px;max-width:75ch}.muted{color:var(--muted);font-size:13px}
 section{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:20px;margin-top:20px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px}.tiles b{display:block;font-size:26px;font-weight:600}
 .pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px}
@@ -20,8 +20,7 @@ select{font:inherit;color:inherit;background:var(--surface);border:1px solid var
 .controls{display:flex;gap:16px;flex-wrap:wrap;margin-top:20px}
 .chart{position:relative;margin-top:12px}.row{display:grid;grid-template-columns:150px 1fr 64px;gap:10px;align-items:center;min-height:30px;font-size:14px}
 .row:hover,.row:focus-visible{background:var(--page)}.track{position:relative;height:18px}.bar{height:18px;background:var(--series);border-radius:0 4px 4px 0}
-.limit{position:absolute;top:-6px;bottom:-6px;border-left:1.5px dashed var(--muted)}
-</style>
+.limit{position:absolute;top:-6px;bottom:-6px;border-left:1.5px dashed var(--muted)}</style>
 </head>
 <body><main>
 <h1>Insurance investment risk monitor</h1>
@@ -37,7 +36,7 @@ select{font:inherit;color:inherit;background:var(--surface);border:1px solid var
 <section>
 <h2>New deal: Halyard Data Infrastructure Holdings LLC</h2>
 <p>At $350mm the deal breaches a limit or worsens a breach. <b>$150mm is the largest size that fits.</b> Funded from Sample Life's Treasuries. NAIC 2.C, 285bp spread, 40% loss-adjusted spread on the capital it adds.
-Terms keyed by hand.</p>
+Terms keyed by hand. <a href="sizer.html">Try other sizes and terms</a></p>
 <div class="scroll"><table><tr><th>Measure</th><th class="n">Limit</th><th class="n">Before</th><th class="n">After</th><th>Status after</th></tr>
 <tr><td>Below-investment-grade bonds (NAIC 3-6) % of book value</td><td class="n">max 6</td><td class="n">4.30</td><td class="n">4.30</td><td><span class="s OK">OK</span></td></tr>
 <tr><td>Commercial mortgages + CMBS % of book value</td><td class="n">max 20</td><td class="n">19.00</td><td class="n">19.01</td><td><span class="s Warning">Warning</span></td></tr>

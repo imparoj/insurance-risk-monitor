@@ -1,0 +1,17 @@
+:root{color-scheme:light;--page:#f6f6f5;--surface:#fff;--ink:#191919;--muted:#666;--line:#e2e2e0;--series:#257de0;--critical:#dc3c3d;--warning:#fbb315;--good:#0aac23}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--page:#111;--surface:#191919;--ink:#efefef;--muted:#9c9c9c;--line:#333;--series:#338ced}}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:1120px;margin:auto;padding:32px 20px}h1{font-size:26px;margin:0}h2{font-size:18px;margin:0 0 4px}
+a{color:var(--series)}p{margin:0 0 12px;max-width:75ch}.muted{color:var(--muted);font-size:13px}
+section{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:20px;margin-top:20px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px}.tiles b{display:block;font-size:26px;font-weight:600}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:640px;font-size:14px}th,td{text-align:left;padding:7px 12px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:500}.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.s{white-space:nowrap}.s::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--good)}
+.s.Breach{font-weight:600}.s.Breach::before{background:var(--critical);border-radius:1px}.s.Warning::before{background:var(--warning)}
+select{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+.controls{display:flex;gap:16px;flex-wrap:wrap;margin-top:20px}
+.chart{position:relative;margin-top:12px}.row{display:grid;grid-template-columns:150px 1fr 64px;gap:10px;align-items:center;min-height:30px;font-size:14px}
+.row:hover,.row:focus-visible{background:var(--page)}.track{position:relative;height:18px}.bar{height:18px;background:var(--series);border-radius:0 4px 4px 0}
+.limit{position:absolute;top:-6px;bottom:-6px;border-left:1.5px dashed var(--muted)}

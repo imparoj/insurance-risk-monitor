@@ -11,14 +11,14 @@
 <p align="center"><b>Should a life insurer buy this deal, and how much?</b><br>
 A working answer for investment risk teams, from messy holdings data to a committee-ready memo.</p>
 
-<p align="center"><a href="https://imparoj.github.io/insurance-risk-monitor/output/dashboard.html"><b>Open the live dashboard</b></a> · <a href="output/memo.md">Read the memo</a> · <a href="output/validation.md">Read the validation note</a> · <a href="#run-it">Run it</a> · <a href="risk.py">See the engine</a></p>
+<p align="center"><a href="https://imparoj.github.io/insurance-risk-monitor/output/sizer.html"><b>Try the live deal sizer</b></a> · <a href="https://imparoj.github.io/insurance-risk-monitor/output/dashboard.html"><b>Open the live dashboard</b></a> · <a href="output/memo.md">Read the memo</a> · <a href="output/validation.md">Read the validation note</a> · <a href="#run-it">Run it</a> · <a href="risk.py">See the engine</a></p>
 
 ## What it solves for an investment risk team
 
 | The problem | What this does about it | Where |
 |---|---|---|
 | Exposures sit in separate systems and don't tie to the ledger | One controlled view by entity, asset class, rating, sector, geography and liquidity tier, with every break logged | `controls.sql`, `report.py` |
-| A deal looks good alone but strains the enterprise | Capital, liquidity, duration and concentration before and after, plus the largest size that fits | `risk.py`: `assess_deal` |
+| A deal looks good alone but strains the enterprise | Capital, liquidity, duration and concentration before and after, plus the largest size that fits | `risk.py`: `assess_deal`, `output/sizer.html` |
 | Stress tests are slow to rebuild and hard to defend | Seven repeatable scenarios with stated assumptions, several sized from FRED history | `risk.py`: `scenarios` |
 | Models are hard to defend when challenged | Sourced factors, a second capital calculation and a sensitivity table | `output/validation.md` |
 | Limit breaches and weakening credits surface late | Limits warn at 90% of use, and a watchlist flags positions with two or more warning signs | `check_limits`, `watchlist` |
@@ -30,6 +30,8 @@ A working answer for investment risk teams, from messy holdings data to a commit
 ## The example
 
 A $350mm data center deal looks fine on capital. Under a liquidity stress it breaks a limit, so the tool caps it at **$150mm** and writes the [committee memo](output/memo.md).
+
+Change the size, rating, spread or insurer in the [live deal sizer](https://imparoj.github.io/insurance-risk-monitor/output/sizer.html). It runs in the browser on data exported by `sizer.py`, and a test checks it against the Python engine.
 
 ![Tour of the dashboard: the new deal, stress and exposure charts by legal entity, then risk limits](docs/tour.gif)
 
@@ -46,7 +48,7 @@ Three streams feed one engine. **Holdings** are tested in SQL, and problems are 
 
 ```bash
 python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
-python report.py      # writes the dashboard, memo and banner to output/
+python report.py      # writes the dashboard, deal sizer, memo and banner to output/
 python validation.py  # writes the validation note to output/
 python -m pytest -q
 ```
