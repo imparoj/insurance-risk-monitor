@@ -11,7 +11,7 @@
 <p align="center"><b>Should a life insurer buy this deal, and how much?</b><br>
 A working answer for investment risk teams, from messy holdings data to a committee-ready memo.</p>
 
-<p align="center"><a href="https://imparoj.github.io/insurance-risk-monitor/output/dashboard.html"><b>Open the live dashboard</b></a> · <a href="output/memo.md">Read the memo</a> · <a href="#run-it">Run it</a> · <a href="risk.py">See the engine</a></p>
+<p align="center"><a href="https://imparoj.github.io/insurance-risk-monitor/output/dashboard.html"><b>Open the live dashboard</b></a> · <a href="output/memo.md">Read the memo</a> · <a href="output/validation.md">Read the validation note</a> · <a href="#run-it">Run it</a> · <a href="risk.py">See the engine</a></p>
 
 ## What it solves for an investment risk team
 
@@ -20,6 +20,7 @@ A working answer for investment risk teams, from messy holdings data to a commit
 | Exposures sit in separate systems and don't tie to the ledger | One controlled view by entity, asset class, rating, sector, geography and liquidity tier, with every break logged | `controls.sql`, `report.py` |
 | A deal looks good alone but strains the enterprise | Capital, liquidity, duration and concentration before and after, plus the largest size that fits | `risk.py`: `assess_deal` |
 | Stress tests are slow to rebuild and hard to defend | Seven repeatable scenarios with stated assumptions, several sized from FRED history | `risk.py`: `scenarios` |
+| Models are hard to defend when challenged | Sourced factors, a second capital calculation and a sensitivity table | `output/validation.md` |
 | Limit breaches and weakening credits surface late | Limits warn at 90% of use, and a watchlist flags positions with two or more warning signs | `check_limits`, `watchlist` |
 | AI saves time but is hard to govern | Quoted evidence, automatic checks, named approval and an audit log | `deal_intake.py` |
 | Committee papers are assembled by hand | The memo and dashboard come from the same run, so their numbers agree | `output/memo.md`, `output/dashboard.html` |
@@ -46,6 +47,7 @@ Three streams feed one engine. **Holdings** are tested in SQL, and problems are 
 ```bash
 python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
 python report.py      # writes the dashboard, memo and banner to output/
+python validation.py  # writes the validation note to output/
 python -m pytest -q
 ```
 
@@ -67,8 +69,9 @@ python report.py
 <details>
 <summary><b>Method in brief</b></summary>
 
-- **Capital.** NAIC life RBC C-1 pre-tax factors (20 bond categories, CM1-CM5, 30% equity, 45% residuals), combined as
-  `C-4a + sqrt((C-1o + C-3a)^2 + C-1cs^2 + C-2^2)`. The ratio is capital over that amount (company action level).
+- **Capital.** Official NAIC life RBC factors, each with its source in `data/rbc_factors.csv`, including the CLO factors adopted for year-end 2026.
+  Charges are after tax and use the portfolio size factor, combined as `C-4a + sqrt((C-1o + C-3a)^2 + C-1cs^2 + C-2^2)` plus operational risk.
+  The ratio is capital over that amount (company action level).
 - **Stress.** Baa spread and delinquency shocks move from the latest FRED value to the post-2000 peak. Other shocks are judgement.
   Credit losses and downgrades hit capital. Bond price moves do not, because insurers hold bonds at amortised cost;
   they do reduce what can be raised in a liquidity stress.
@@ -82,8 +85,8 @@ python report.py
 <details>
 <summary><b>Known limits</b></summary>
 
-- RBC omits taxes, the bond portfolio-size adjustment, concentration charges and smaller components.
-- CLOs use bond factors. The NAIC adopted new CLO factors in 2026; those are not implemented.
+- RBC omits asset concentration charges and smaller components. Insurance, interest rate and business risk charges are inputs.
+- CLOs rated 2.C to 5.C are assumed to be thin tranches, which carry a surcharge.
 - Holdings are duration-based, with no cash-flow, prepayment or CLO tranche models.
 - Unrated holdings are treated as NAIC 6 with certain default, so two data gaps raise stress losses until fixed.
 - Quote checks prove a number is in the document, not that it is the right number. That is why a person approves.

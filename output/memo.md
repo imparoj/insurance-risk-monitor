@@ -9,7 +9,7 @@ As of November 30, 2026. Synthetic portfolio, fictional companies.
 
 The largest size that fits within every limit is **$150mm**, tested in $25mm steps and funded from Treasuries.
 
-Terms: NAIC 2.C, 285bp spread, 13.5bp expected annual loss, 36% loss-adjusted spread on capital held at the RBC limit (before tax, expenses and diversification).
+Terms: NAIC 2.C, 285bp spread, 13.5bp expected annual loss, 40% loss-adjusted spread on the capital it adds, held at the RBC limit (before tax and expenses).
 Source of terms: keyed by hand.
 
 ## Effect on Sample Life
@@ -22,8 +22,8 @@ Source of terms: keyed by hand.
 | Residual tranches + alternatives % of book value | max 3.5 | 3.00 | 3.00 | OK |
 | Largest non-government issuer % of book value | max 1.5 | 1.30 | 1.30 | OK |
 | Absolute asset-liability duration gap in years | max 0.5 | 0.49 | 0.45 | Warning |
-| RBC ratio today (company action level) % | min 350 | 391.24 | 388.40 | Warning |
-| Lowest RBC ratio across stress scenarios % | min 275 | 330.66 | 327.33 | OK |
+| RBC ratio today (company action level) % | min 350 | 402.53 | 399.11 | OK |
+| Lowest RBC ratio across stress scenarios % | min 275 | 333.77 | 330.03 | OK |
 | Lowest 30-day liquidity coverage across stress scenarios (x) | min 1.5 | 1.55 | 1.44 | Breach |
 
 ## Existing breaches across the group
@@ -36,7 +36,7 @@ Source of terms: keyed by hand.
 
 ## Stress view
 
-The lowest RBC ratio is 311% at Sample Annuity under *Credit recession*. The lowest 30-day liquidity coverage is 0.98x at Sample Annuity under *Liquidity stress*.
+The lowest RBC ratio is 291% at Sample Reinsurance under *Credit recession*. The lowest 30-day liquidity coverage is 0.98x at Sample Annuity under *Liquidity stress*.
 
 ## Data caveats
 

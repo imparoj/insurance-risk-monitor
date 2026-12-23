@@ -37,7 +37,7 @@ select{font:inherit;color:inherit;background:var(--surface);border:1px solid var
 <section>
 <h2>New deal: {{ deal.fields.issuer }}</h2>
 <p>{% if result.blocking %}At ${{ "%g"|format(deal.fields.amount_mm) }}mm the deal breaches a limit or worsens a breach. {% if result.max_size %}<b>${{ result.max_size }}mm is the largest size that fits.</b>{% else %}<b>No size fits.</b>{% endif %}{% else %}<b>${{ "%g"|format(deal.fields.amount_mm) }}mm fits within every limit.</b>{% endif %}
- Funded from {{ deal.fields.legal_entity }}'s Treasuries. NAIC {{ deal.fields.naic }}, {{ "%g"|format(deal.fields.spread_bp) }}bp spread, {{ "%.0f"|format(result.spread_on_capital_pct) }}% loss-adjusted spread on capital.
+ Funded from {{ deal.fields.legal_entity }}'s Treasuries. NAIC {{ deal.fields.naic }}, {{ "%g"|format(deal.fields.spread_bp) }}bp spread, {{ "%.0f"|format(result.spread_on_capital_pct) }}% loss-adjusted spread on the capital it adds.
 Terms {{ "keyed by hand" if deal.origin == "manual" else "drafted by AI and approved by " ~ deal.approval.by }}.</p>
 <div class="scroll"><table><tr><th>Measure</th><th class="n">Limit</th><th class="n">Before</th><th class="n">After</th><th>Status after</th></tr>
 {% for r in deal_rows %}<tr><td>{{ r.description }}</td><td class="n">{{ r.direction }} {{ "%g"|format(r.limit) }}</td><td class="n">{{ "%.2f"|format(r.value_before) }}</td><td class="n">{{ "%.2f"|format(r.value_after) }}</td><td><span class="s {{ r.status_after }}">{{ r.status_after }}</span></td></tr>

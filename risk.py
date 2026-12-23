@@ -13,13 +13,14 @@ import pandas as pd
 DATA = Path(__file__).parent / "data"
 AS_OF = pd.Timestamp("2026-11-30")
 
-# NAIC life RBC C-1 pre-tax factors: bonds (2021 adoption), commercial mortgages CM1-CM5, equity, residual tranches.
-BOND = ["1.A", "1.B", "1.C", "1.D", "1.E", "1.F", "1.G", "2.A", "2.B", "2.C", "3.A", "3.B", "3.C",
-        "4.A", "4.B", "4.C", "5.A", "5.B", "5.C", "6"]
-CM = ["CM1", "CM2", "CM3", "CM4", "CM5"]
-FACTOR = dict(zip(BOND, [.00158, .00271, .00419, .00523, .00657, .00816, .01016, .01261, .01523, .02168, .03151,
-                         .04537, .06017, .07386, .09535, .12428, .16942, .23798, .30, .30]))
-FACTOR |= dict(zip(CM, [.009, .0175, .03, .05, .075])) | {"EQUITY": .30, "RESIDUAL": .45}
+# Official NAIC life RBC factors, pre-tax, with the source of each in the file. CLO factors apply from year-end 2026.
+RBC = pd.read_csv(DATA / "rbc_factors.csv", index_col="naic", dtype={"naic": str})
+BOND, CM = (list(RBC.index[RBC.scale == scale]) for scale in ("bond", "mortgage"))
+FACTOR, CLO_FACTOR = RBC.factor.to_dict(), RBC.clo_factor.dropna().to_dict()
+THIN_CLO_SURCHARGE = .1177          # tranches 4% thick or less; assumed thin, as thickness is not in the data
+THIN_CLO_CATEGORIES = BOND[BOND.index("2.C"):BOND.index("6")]
+SIZE_BANDS = [(50, 2.40), (50, 1.53), (100, .85), (300, .85), (np.inf, .82)]     # LR002 line 25, by number of issuers
+OPERATIONAL_RISK = .03
 
 # ASSUMPTIONS below are illustrative judgements, not vendor or company data.
 PD = dict(zip(BOND, [.0001, .0002, .0003, .0004, .0005, .0006, .0008, .0012, .0018, .0030, .0060, .0100, .0170,
@@ -48,6 +49,7 @@ class Scenario:
     usd_fall: float = 0                                # FX hedges lose, so cash collateral is posted
     residual_factor: float = FACTOR["RESIDUAL"]
     clo_factor_mult: float = 1
+    old_clo_factors: bool = False                      # charge CLOs as ordinary bonds, as before year-end 2026
 
 
 BASE = Scenario("Today")
@@ -78,7 +80,7 @@ def scenarios(market):
                  rate_bp=200, baa_bp=150, lapse=.30, usd_fall=.05),
         Scenario("FX collateral", "US dollar -20%: FX hedges lose and collateral is called in cash",
                  rate_bp=50, usd_fall=.20, lapse=.03),
-        Scenario("Capital rule change", "Hypothetical: residual charge 45% to 60%, CLO factors x1.5",
+        Scenario("Capital rule change", "Hypothetical: residual charge 45% to 60%, new CLO factors raised by half",
                  residual_factor=.60, clo_factor_mult=1.5),
     ]
 
@@ -135,22 +137,47 @@ def position_results(pos, s, treasury_10y):
     mv_change = np.maximum(pos.market_value * pct - loss, -pos.market_value)
 
     share = _by_class(pos, s.migrate, 0.0)
-    factors = FACTOR | {"RESIDUAL": s.residual_factor}
-    factor = (1 - share) * pos.naic.map(factors) + share * pos.naic.map(_notch_down).map(factors)
-    factor = factor.where(pos.asset_class != "CLO", factor * s.clo_factor_mult)
-    return pd.DataFrame({"loss": loss, "mv_change": mv_change, "c1": (pos.book_value - loss) * factor,
-                         "equity_like": pos.naic.isin(["EQUITY", "RESIDUAL"])})
+    factor = (1 - share) * _c1_factor(pos.naic, pos.asset_class, s) + \
+        share * _c1_factor(pos.naic.map(_notch_down), pos.asset_class, s)
+    return pd.DataFrame({"loss": loss, "mv_change": mv_change, "c1": (pos.book_value - loss) * factor})
+
+
+def _c1_factor(naic, asset_class, s):
+    """After-tax C-1 factor. US Treasuries are exempt."""
+    factor = naic.map(FACTOR | {"RESIDUAL": s.residual_factor})
+    if not s.old_clo_factors:
+        clo = naic.map(CLO_FACTOR) + naic.isin(THIN_CLO_CATEGORIES) * THIN_CLO_SURCHARGE
+        factor = factor.where(asset_class != "CLO", clo * s.clo_factor_mult)
+    return factor.where(asset_class != "Treasury", 0.0) * (1 - naic.map(RBC.tax_rate))
+
+
+def size_factor(issuers):
+    """LR002 portfolio size factor: a bond book with fewer issuers needs more capital per dollar."""
+    weighted, left = 0.0, issuers
+    for band, weight in SIZE_BANDS:
+        weighted += min(left, band) * weight
+        left -= min(left, band)
+    return weighted / issuers
 
 
 def evaluate(pos, liab, deriv, s, treasury_10y):
     """One row per legal entity: loss, capital, RBC ratio and 30-day liquidity coverage."""
     r = position_results(pos, s, treasury_10y)
     ent = pos.legal_entity
-    c1o = r.c1.where(~r.equity_like, 0).groupby(ent).sum()
-    c1cs = r.c1.where(r.equity_like, 0).groupby(ent).sum()
+    scale, clo = pos.naic.map(RBC.scale), pos.asset_class == "CLO"
+
+    def c1(mask):
+        return r.c1.where(mask, 0).groupby(ent).sum()
+
+    # CLO issuers count towards the size factor in 2026 filings, but it is applied only to other bonds.
+    rated = (scale == "bond") & (pos.asset_class != "Treasury")
+    size = pos[rated].groupby("legal_entity").issuer.nunique().map(size_factor)
+    c1o = c1(rated & ~clo).mul(size, fill_value=1) + c1(clo) + c1(scale == "mortgage")
+    c1cs = c1(scale == "equity")
     loss = r.loss.groupby(ent).sum()
-    # Life RBC covariance: C-1o moves with C-3a; C-1cs and C-2 are independent; C-4a is added outside.
+    # LR031 line 67: C-1o moves with C-3a; C-1cs and C-2 are independent; C-4a is added outside. Then line 70.
     required = liab.c4a + np.sqrt((c1o + liab.c3a) ** 2 + c1cs ** 2 + liab.c2 ** 2)
+    required += (OPERATIONAL_RISK * required - liab.c4a).clip(lower=0)
     tac = liab.tac - loss
 
     tier = pos.liquidity_tier
@@ -161,7 +188,7 @@ def evaluate(pos, liab, deriv, s, treasury_10y):
     need = liab.surrenderable * s.lapse + collateral
     sources = cash.groupby(ent).sum()
     return pd.DataFrame({"loss": loss, "mv_change": r.mv_change.groupby(ent).sum(), "c1": c1o + c1cs,
-                         "tac": tac, "required_capital": required, "rbc_ratio": 100 * tac / required,
+                         "size_factor": size, "tac": tac, "required_capital": required, "rbc_ratio": 100 * tac / required,
                          "liquid_sources": sources, "liquidity_need": need,
                          "liquidity_coverage": sources / need.where(need > 0)}).rename_axis("legal_entity")
 
@@ -250,8 +277,11 @@ def assess_deal(pos, liab, deriv, market, limits, deal, step=25):
     """Before/after limits, return on capital, and the largest size that causes or worsens no breach."""
     entity = deal["legal_entity"]
 
+    required = {}
+
     def limits_at(amount):
-        m, _ = measure(add_deal(pos, deal, amount) if amount else pos, liab, deriv, market)
+        m, stress = measure(add_deal(pos, deal, amount) if amount else pos, liab, deriv, market)
+        required[amount] = stress.required_capital["Today", entity]
         return check_limits(m.loc[[entity]], limits).set_index("metric")
 
     before, after = limits_at(0), limits_at(deal["amount_mm"])
@@ -269,7 +299,7 @@ def assess_deal(pos, liab, deriv, market, limits, deal, step=25):
     table = before[["description", "limit", "direction", "value", "status"]].join(
         after[["value", "status"]], suffixes=("_before", "_after"))
     el_bp = 1e4 * PD[deal["naic"]] * LGD[deal["asset_class"]]
-    capital = FACTOR[deal["naic"]] * limits.set_index("metric").limit["rbc_ratio"] / 100
+    added_capital = (required[deal["amount_mm"]] - required[0]) * limits.set_index("metric").limit["rbc_ratio"] / 100
     return dict(table=table, max_size=max_size, expected_loss_bp=el_bp,
-                spread_on_capital_pct=(deal["spread_bp"] - el_bp) / 100 / capital,
+                spread_on_capital_pct=(deal["spread_bp"] - el_bp) / 100 * deal["amount_mm"] / added_capital,
                 blocking=table[blocking(after)].description.tolist())

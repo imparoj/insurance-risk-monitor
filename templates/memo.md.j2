@@ -19,7 +19,7 @@ No size fits while funded from Treasuries.
 **${{ "%g"|format(deal.fields.amount_mm) }}mm fits within every limit.** The largest size tested that fits is ${{ result.max_size }}mm.
 {% endif %}
 
-Terms: NAIC {{ deal.fields.naic }}, {{ "%g"|format(deal.fields.spread_bp) }}bp spread, {{ "%.1f"|format(result.expected_loss_bp) }}bp expected annual loss, {{ "%.0f"|format(result.spread_on_capital_pct) }}% loss-adjusted spread on capital held at the RBC limit (before tax, expenses and diversification).
+Terms: NAIC {{ deal.fields.naic }}, {{ "%g"|format(deal.fields.spread_bp) }}bp spread, {{ "%.1f"|format(result.expected_loss_bp) }}bp expected annual loss, {{ "%.0f"|format(result.spread_on_capital_pct) }}% loss-adjusted spread on the capital it adds, held at the RBC limit (before tax and expenses).
 Source of terms: {{ "keyed by hand" if deal.origin == "manual" else "drafted by AI, approved by " ~ deal.approval.by }}.
 
 ## Effect on {{ deal.fields.legal_entity }}

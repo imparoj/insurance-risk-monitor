@@ -1,3 +1,4 @@
+import csv
 import json
 import xml.etree.ElementTree as ET
 from types import SimpleNamespace as NS
@@ -35,19 +36,59 @@ def test_controls_catch_planted_errors_and_treat_them(book):
 
 
 def test_rbc_by_hand():
-    pos = pd.concat([one(), one(naic="EQUITY", asset_class="Alternatives", rate_duration=0, spread_duration=0)])
-    liab = pd.DataFrame(dict(tac=[100.0], c2=[3.0], c3a=[2.477], c4a=[1.0], surrenderable=[0.0]), index=["A"])
+    pos = pd.concat([one(), one(naic="EQUITY", asset_class="Alternatives"), one(asset_class="Treasury", naic="1.A")])
+    liab = pd.DataFrame(dict(tac=[100.0], c2=[3.0], c3a=[2.0], c4a=[.5], surrenderable=[0.0]), index=["A"])
     deriv = pd.DataFrame(dict(legal_entity=["A"], instrument=["FX swap"], notional=[0.0], dv01=[0.0]))
     r = risk.evaluate(pos, liab, deriv, risk.BASE, 4.0).loc["A"]
-    assert r.required_capital == pytest.approx(1 + (4 ** 2 + 30 ** 2 + 3 ** 2) ** .5)    # C-1o 1.523 + C-3a 2.477
+    bond, equity = 100 * .01523 * 2.4 * (1 - .168), 100 * .30 * (1 - .21)     # one issuer: size factor 2.4
+    before = .5 + ((bond + 2) ** 2 + equity ** 2 + 3 ** 2) ** .5              # Treasuries add nothing
+    assert r.required_capital == pytest.approx(before + .03 * before - .5)
     assert r.rbc_ratio == pytest.approx(100 * 100 / r.required_capital)
+
+
+def test_required_capital_matches_a_second_calculation(book):
+    """Plain loops with the NAIC form's own steps, sharing only the factor file with the engine."""
+    pos, liab, deriv, *_ = book
+    table = {row["naic"]: row for row in csv.DictReader(open(risk.DATA / "rbc_factors.csv"))}
+    engine = risk.evaluate(pos, liab, deriv, risk.BASE, 5.0).required_capital
+    for entity, given in liab.iterrows():
+        bonds = clos = loans = equity = 0.0
+        issuers = set()
+        for p in pos[pos.legal_entity == entity].to_dict("records"):
+            f = table[p["naic"]]
+            keep = 1 - float(f["tax_rate"])
+            if p["asset_class"] == "Treasury":
+                continue
+            if f["scale"] == "bond":
+                issuers.add(p["issuer"])
+            if p["asset_class"] == "CLO":
+                thin = .1177 if p["naic"][0] in "345" or p["naic"] == "2.C" else 0
+                clos += p["book_value"] * (float(f["clo_factor"]) + thin) * keep
+            elif f["scale"] == "bond":
+                bonds += p["book_value"] * float(f["factor"]) * keep
+            elif f["scale"] == "mortgage":
+                loans += p["book_value"] * float(f["factor"]) * keep
+            else:
+                equity += p["book_value"] * float(f["factor"]) * keep
+        weights = [2.40] * 50 + [1.53] * 50 + [.85] * 400 + [.82] * 10_000
+        size = sum(weights[:len(issuers)]) / len(issuers)
+        total = given.c4a + ((bonds * size + clos + loans + given.c3a) ** 2 + equity ** 2 + given.c2 ** 2) ** .5
+        assert engine[entity] == pytest.approx(total + max(0, .03 * total - given.c4a))
+
+
+def test_clo_factors():
+    clo = pd.concat([one(asset_class="CLO", naic=n) for n in ("1.A", "2.C", "5.C", "6")])
+    after_tax = [.0004 * .832, (.0328 + .1177) * .832, (.8512 + .1177) * .832, .9256 * .79]
+    assert risk.position_results(clo, risk.BASE, 4.0).c1.tolist() == pytest.approx([100 * f for f in after_tax])
+    old = risk.position_results(clo, risk.Scenario("o", old_clo_factors=True), 4.0).c1
+    assert old.iloc[0] == pytest.approx(100 * .00158 * .832)
 
 
 def test_price_loss_and_migration_by_hand():
     s = risk.Scenario("s", rate_bp=100, baa_bp=100, migrate={"*": .5})
     r = risk.position_results(one(), s, 4.0).iloc[0]
     assert r.mv_change == pytest.approx(-9)                               # 5yr x 1% + 4yr x 1%
-    assert r.c1 == pytest.approx(100 * (.01523 + .02168) / 2)
+    assert r.c1 == pytest.approx(100 * (.01523 + .02168) / 2 * (1 - .168))
     r = risk.position_results(one(), risk.Scenario("s", years=1, pd_mult={"*": 10}), 4.0).iloc[0]
     assert r.loss == pytest.approx(100 * .018 * .60)
 
@@ -159,3 +200,14 @@ def test_report_builds():
     ET.parse(report.HERE / "output" / "hero.svg")
     assert f"**${context['result']['max_size']}mm**" in (report.HERE / "README.md").read_text()    # headline is current
     assert context["breaches"] and "nan" not in html.lower().replace("nance", "").replace("finan", "")
+
+
+def test_sensitivities_restore_the_model():
+    import validation
+    rows = validation.results()["rows"]
+    by = {row["label"]: row for row in rows}
+    base = rows[0]
+    assert by["Default rates doubled"]["stressed"] < base["stressed"]
+    assert by["Half of today's 30-day sale capacity"]["liquidity"] < base["liquidity"]
+    assert by["No portfolio size factor"]["rbc"] > base["rbc"]
+    assert risk.PD["1.A"] == .0001 and risk.THIN_CLO_SURCHARGE == .1177

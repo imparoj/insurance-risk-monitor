@@ -1,0 +1,75 @@
+# Model validation note
+
+As of {{ as_of }}. Synthetic portfolio, fictional companies. Written by the model's developer, so it is **not an independent validation**. It records what was checked, what moves the answer, and where the model should not be trusted.
+
+## What the model is for
+
+Monitoring limits, comparing stress scenarios and sizing a new investment before committee. It is not a statutory RBC filing, a pricing model or a reserve model.
+
+## What was checked
+
+| Check | Result |
+|---|---|
+| Capital factors against official NAIC documents | Every bond, CLO, mortgage, equity and residual factor agrees. The source is listed beside each one in [`rbc_factors.csv`](../data/rbc_factors.csv). |
+| Capital formula against NAIC form LR031 | Taxes, portfolio size factor, covariance and operational risk follow the form. |
+| Second calculation of required capital, written separately | Agrees for every legal entity. Runs with the tests. |
+| Stress, refinancing and migration losses | Agree with hand calculations. Run with the tests. |
+| Data controls | All seven planted errors are found. |
+| AI term sheet intake | Evidence checks and approval tested with a stand-in. **Accuracy on live documents has not been measured.** |
+
+### Corrections made during this review
+
+- US Treasuries were charged 0.158%. They are exempt, so the charge is now zero.
+- Taxes, the portfolio size factor and operational risk were missing. All three are now included.
+- CLOs used ordinary bond factors. They now use the factors the NAIC adopted for year-end 2026.
+
+## What moves the answer
+
+One assumption changed at a time. RBC and liquidity show the weakest legal entity. The last column is the largest size of the ${{ "%g"|format(requested) }}mm deal that fits.
+
+| Change | RBC today | RBC stressed | Liquidity stressed | Breaches | Deal size |
+|---|---|---|---|---|---|
+{% for r in rows %}
+| {{ r.label }} | {{ "%.0f"|format(r.rbc) }}% | {{ "%.0f"|format(r.stressed) }}% | {{ "%.2f"|format(r.liquidity) }}x | {{ r.breaches }} | {{ "$%dmm"|format(r.max_size) if r.max_size else "none" }} |
+{% endfor %}
+
+Sizes are tested in $25mm steps up to twice the request.
+
+**Main finding:** the deal size depends on how much can be sold in 30 days and at what discount, not on the credit or capital assumptions tested. Those liquidity inputs are judgement, so they are the first thing to replace with real data.
+
+## New CLO capital factors
+
+The NAIC adopted separate CLO factors in 2026. They are lower than bond factors for the safest tranches and far higher below investment grade.
+
+| NAIC category | Bond factor | CLO factor |
+|---|---|---|
+{% for c in compare %}
+| {{ c.naic }} | {{ "%.2f"|format(c.bond) }}% | {{ "%.2f"|format(c.clo) }}% |
+{% endfor %}
+
+| Legal entity | RBC ratio, old factors | RBC ratio, new factors |
+|---|---|---|
+{% for c in clo %}
+| {{ c.entity }} | {{ "%.1f"|format(c.old) }}% | {{ "%.1f"|format(c.new) }}% |
+{% endfor %}
+
+The effect is small here because this portfolio holds mostly senior tranches. A mezzanine-heavy portfolio would look very different.
+
+## Where not to trust it
+
+| Limitation | Likely effect |
+|---|---|
+| Default rates, loss severities, sale capacity and haircuts are judgement, not estimated from data | Stress losses and liquidity could be off in either direction; see the table above |
+| Asset concentration charge is omitted | Required capital is too low, most of all for concentrated books |
+| Insurance, interest rate and business risk charges are inputs, assumed after tax | Capital is only as good as those inputs |
+| Tax relief on stress losses is ignored | Stressed capital is too low |
+| Duration-based price moves; no cash-flow, prepayment or CLO tranche model | Weakest for large rate moves, mortgages and structured credit |
+| CLOs rated 2.C to 5.C are assumed to be thin tranches | Capital is overstated for thick tranches |
+| One default multiplier per asset class, with no correlation between names | Clustered losses are understated |
+
+## Before real use
+
+1. Independent validation by someone who did not build it.
+2. Default, severity and liquidity assumptions estimated from the company's own experience.
+3. Reconciliation of required capital to the last filed RBC report.
+4. Measured accuracy for the AI step on real, varied term sheets.
