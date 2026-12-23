@@ -1,0 +1,20 @@
+FICTIONAL DOCUMENT - FOR DEMONSTRATION ONLY
+
+PROJECT HALYARD - SUMMARY OF INDICATIVE TERMS
+
+Issuer:              Halyard Data Infrastructure Holdings LLC
+Instrument:          Senior secured private placement notes
+Total Offering:      USD 900,000,000
+Proposed Allocation: USD 350,000,000 to Sample Life (general account)
+Sector:              Infrastructure (contracted data center campus, US South)
+Pricing:             10-year Treasury plus 285 basis points, fixed for life
+Modified Duration:   5.9 years. Spread duration 5.8 years.
+Expected Rating:     BBB- (private letter rating); expected NAIC designation 2.C
+Security:            First lien on the campus and assignment of tenant leases
+Tenant:              Single investment-grade hyperscale tenant, 12-year lease
+Final Maturity:      15 December 2034
+Transferability:     144A / Reg D, no registration rights; no active secondary market expected
+Funding:             Purchaser expects to fund from sales of US Treasury securities
+
+Note: the arranger has shown an alternative structure with a 2.B designation and
+pricing of 240 basis points. That alternative is not offered under this term sheet.

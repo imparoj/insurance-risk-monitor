@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Insurance investment risk monitor</title>
+<style>
+:root{color-scheme:light;--page:#f6f6f5;--surface:#fff;--ink:#191919;--muted:#666;--line:#e2e2e0;--series:#257de0;--critical:#dc3c3d;--warning:#fbb315;--good:#0aac23}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--page:#111;--surface:#191919;--ink:#efefef;--muted:#9c9c9c;--line:#333;--series:#338ced}}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:1120px;margin:auto;padding:32px 20px}h1{font-size:26px;margin:0}h2{font-size:18px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:75ch}.muted{color:var(--muted);font-size:13px}
+section{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:20px;margin-top:20px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px}.tiles b{display:block;font-size:26px;font-weight:600}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:640px;font-size:14px}th,td{text-align:left;padding:7px 12px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:500}.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.s{white-space:nowrap}.s::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--good)}
+.s.Breach{font-weight:600}.s.Breach::before{background:var(--critical);border-radius:1px}.s.Warning::before{background:var(--warning)}
+select{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+.controls{display:flex;gap:16px;flex-wrap:wrap;margin-top:20px}
+.chart{position:relative;margin-top:12px}.row{display:grid;grid-template-columns:150px 1fr 64px;gap:10px;align-items:center;min-height:30px;font-size:14px}
+.row:hover,.row:focus-visible{background:var(--page)}.track{position:relative;height:18px}.bar{height:18px;background:var(--series);border-radius:0 4px 4px 0}
+.limit{position:absolute;top:-6px;bottom:-6px;border-left:1.5px dashed var(--muted)}
+</style>
+</head>
+<body><main>
+<h1>Insurance investment risk monitor</h1>
+<p class="muted">As of {{ as_of }}. Synthetic portfolio of three fictional insurers; stress sizes calibrated to FRED data. $ in millions.</p>
+
+<section class="tiles">
+<div><span class="muted">General account book value</span><b>${{ "%.1f"|format(book / 1000) }}bn</b><span class="muted">{{ entities|length }} legal entities</span></div>
+<div><span class="muted">Limit breaches</span><b>{{ breaches|length }}</b><span class="muted">of {{ checks|length }} limits tested</span></div>
+<div><span class="muted">Lowest stressed RBC ratio</span><b>{{ "%.0f"|format(worst_rbc) }}%</b><span class="muted">{{ worst_rbc_at[1] }}, {{ worst_rbc_at[0]|lower }}</span></div>
+<div><span class="muted">Lowest liquidity coverage</span><b>{{ "%.2f"|format(worst_liq) }}x</b><span class="muted">{{ worst_liq_at[1] }}, {{ worst_liq_at[0]|lower }}</span></div>
+</section>
+
+<section>
+<h2>New deal: {{ deal.fields.issuer }}</h2>
+<p>{% if result.blocking %}At ${{ "%g"|format(deal.fields.amount_mm) }}mm the deal breaches a limit or worsens a breach. {% if result.max_size %}<b>${{ result.max_size }}mm is the largest size that fits.</b>{% else %}<b>No size fits.</b>{% endif %}{% else %}<b>${{ "%g"|format(deal.fields.amount_mm) }}mm fits within every limit.</b>{% endif %}
+ Funded from {{ deal.fields.legal_entity }}'s Treasuries. NAIC {{ deal.fields.naic }}, {{ "%g"|format(deal.fields.spread_bp) }}bp spread, {{ "%.0f"|format(result.spread_on_capital_pct) }}% loss-adjusted spread on capital.
+Terms {{ "keyed by hand" if deal.origin == "manual" else "drafted by AI and approved by " ~ deal.approval.by }}.</p>
+<div class="scroll"><table><tr><th>Measure</th><th class="n">Limit</th><th class="n">Before</th><th class="n">After</th><th>Status after</th></tr>
+{% for r in deal_rows %}<tr><td>{{ r.description }}</td><td class="n">{{ r.direction }} {{ "%g"|format(r.limit) }}</td><td class="n">{{ "%.2f"|format(r.value_before) }}</td><td class="n">{{ "%.2f"|format(r.value_after) }}</td><td><span class="s {{ r.status_after }}">{{ r.status_after }}</span></td></tr>
+{% endfor %}</table></div>
+</section>
+
+<div class="controls">
+<label>Legal entity <select id="entity">{% for e in entities %}<option{% if e == deal.fields.legal_entity %} selected{% endif %}>{{ e }}</option>{% endfor %}</select></label>
+<label>Exposure by <select id="dim">{% for k, v in dimensions.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+</div>
+<div class="pair">
+<section><h2>RBC ratio under stress</h2><p class="muted">Capital held as % of required (company action level). Dashed line: {{ "%g"|format(chart_data.rbc_limit) }}% limit.</p><div id="rbc" class="chart"></div></section>
+<section><h2>Exposure</h2><p class="muted">Book value, $mm. Hover for share of the entity.</p><div id="exposure" class="chart"></div></section>
+</div>
+
+<section><h2>Risk limits</h2><p class="muted">Warning starts at 90% of a limit.</p>
+<div class="scroll"><table><tr><th>Measure</th><th class="n">Limit</th>{% for e in entities %}<th>{{ e }}</th>{% endfor %}</tr>
+{% for group in checks|groupby("metric") %}<tr><td>{{ group.list[0].description }}</td><td class="n">{{ group.list[0].direction }} {{ "%g"|format(group.list[0].limit) }}</td>{% for e in entities %}{% for r in group.list if r.legal_entity == e %}<td><span class="s {{ r.status }}">{{ "%.2f"|format(r.value) }} {{ r.status }}</span></td>{% endfor %}{% endfor %}</tr>
+{% endfor %}</table></div></section>
+
+<section><h2>Stress results</h2>
+<div class="scroll"><table><tr><th>Scenario</th><th>Entity</th><th class="n">Credit loss</th><th class="n">Market value change</th><th class="n">RBC ratio %</th><th class="n">Liquidity (x)</th></tr>
+{% for r in stress %}<tr><td>{{ r.scenario }}</td><td>{{ r.legal_entity }}</td><td class="n">{{ "{:,.0f}".format(r.loss) }}</td><td class="n">{{ "{:,.0f}".format(r.mv_change) }}</td><td class="n">{{ "%.0f"|format(r.rbc_ratio) }}</td><td class="n">{{ "%.2f"|format(r.liquidity_coverage) if r.liquidity_need else "no outflow" }}</td></tr>
+{% endfor %}</table></div>
+<h2 style="margin-top:20px">What each scenario assumes</h2>
+<ul>{% for s in scenarios %}<li><b>{{ s.name }}:</b> {{ s.rationale }}</li>{% endfor %}</ul>
+<p class="muted">Calibration: {% for m in market %}{{ m.series }} {{ "%.2f"|format(m.latest) }} on {{ m.latest_date }}, peak {{ "%.2f"|format(m.peak) }} on {{ m.peak_date }}{{ "; " if not loop.last }}{% endfor %}.</p></section>
+
+<section><h2>Watchlist</h2><p class="muted">{{ watch|length }} positions, ${{ "{:,.0f}".format(watch_book) }}mm book value, each with at least two warning signals.</p>
+<div class="scroll"><table><tr><th>Position</th><th>Entity</th><th>Class</th><th>NAIC</th><th class="n">Book $mm</th><th>Signals</th></tr>
+{% for r in watch %}<tr><td>{{ r.position_id }}</td><td>{{ r.legal_entity }}</td><td>{{ r.asset_class }}</td><td>{{ r.naic }}</td><td class="n">{{ "%.1f"|format(r.book_value) }}</td><td>{{ r.reasons }}</td></tr>
+{% endfor %}</table></div></section>
+
+<section><h2>Data exceptions</h2>
+<div class="scroll"><table><tr><th>Control</th><th>Item</th><th>Detail</th><th>Treatment</th></tr>
+{% for x in exceptions %}<tr><td>{{ x.control }}</td><td>{{ x.item }}</td><td>{{ x.detail }}</td><td>{{ x.treatment }}</td></tr>
+{% endfor %}</table></div></section>
+</main>
+<script>
+const D = {{ chart_data|tojson }}, $ = id => document.getElementById(id);
+function bars(el, data, fmt, tip, limit) {
+  const max = Math.max(...Object.values(data), limit || 0);
+  el.replaceChildren(...Object.entries(data).map(([k, v]) => {
+    const row = document.createElement('div'), bar = document.createElement('div'), track = document.createElement('div');
+    const name = document.createElement('span'), val = document.createElement('span');
+    row.className = 'row'; row.tabIndex = 0; row.title = tip(k, v); track.className = 'track'; bar.className = 'bar';
+    bar.style.width = Math.max(0, 100 * v / max) + '%'; name.textContent = k; val.textContent = fmt(v); val.className = 'n';
+    track.append(bar);
+    if (limit) { const l = document.createElement('div'); l.className = 'limit'; l.style.left = 100 * limit / max + '%'; track.append(l); }
+    row.append(name, track, val); return row;
+  }));
+}
+function draw() {
+  const e = $('entity').value, dim = $('dim').value, x = D.exposures[dim][e];
+  const total = Object.values(x).reduce((a, b) => a + b, 0);
+  bars($('rbc'), D.rbc[e], v => v.toFixed(0) + '%', (k, v) => `${k}: ${v}% vs ${D.rbc_limit}% limit`, D.rbc_limit);
+  const ordered = ['naic', 'liquidity_tier'].includes(dim) ? x : Object.fromEntries(Object.entries(x).sort((a, b) => b[1] - a[1]));
+  bars($('exposure'), ordered, v => Math.round(v).toLocaleString(), (k, v) => `${k}: $${v.toLocaleString()}mm, ${(100 * v / total).toFixed(1)}%`);
+}
+$('entity').onchange = $('dim').onchange = draw; draw();
+</script>
+</body></html>

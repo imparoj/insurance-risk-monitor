@@ -1,0 +1,50 @@
+# Investment risk memo: {{ deal.fields.issuer }}
+
+As of {{ as_of }}. Synthetic portfolio, fictional companies.
+
+## Recommendation
+
+{% if result.blocking %}
+**Do not approve ${{ "%g"|format(deal.fields.amount_mm) }}mm as proposed.** At that size {{ deal.fields.legal_entity }} breaches, or further breaches:
+{% for b in result.blocking %}
+- {{ b }}
+{% endfor %}
+
+{% if result.max_size %}
+The largest size that fits within every limit is **${{ result.max_size }}mm**, tested in $25mm steps and funded from Treasuries.
+{% else %}
+No size fits while funded from Treasuries.
+{% endif %}
+{% else %}
+**${{ "%g"|format(deal.fields.amount_mm) }}mm fits within every limit.** The largest size tested that fits is ${{ result.max_size }}mm.
+{% endif %}
+
+Terms: NAIC {{ deal.fields.naic }}, {{ "%g"|format(deal.fields.spread_bp) }}bp spread, {{ "%.1f"|format(result.expected_loss_bp) }}bp expected annual loss, {{ "%.0f"|format(result.spread_on_capital_pct) }}% loss-adjusted spread on capital held at the RBC limit (before tax, expenses and diversification).
+Source of terms: {{ "keyed by hand" if deal.origin == "manual" else "drafted by AI, approved by " ~ deal.approval.by }}.
+
+## Effect on {{ deal.fields.legal_entity }}
+
+| Measure | Limit | Before | After | Status after |
+|---|---|---|---|---|
+{% for r in deal_rows %}
+| {{ r.description }} | {{ r.direction }} {{ "%g"|format(r.limit) }} | {{ "%.2f"|format(r.value_before) }} | {{ "%.2f"|format(r.value_after) }} | {{ r.status_after }} |
+{% endfor %}
+
+## Existing breaches across the group
+
+{% for b in breaches %}
+- **{{ b.legal_entity }}**: {{ b.description }} is {{ "%.2f"|format(b.value) }} against a limit of {{ "%g"|format(b.limit) }}.
+{% else %}
+None.
+{% endfor %}
+
+## Stress view
+
+The lowest RBC ratio is {{ "%.0f"|format(worst_rbc) }}% at {{ worst_rbc_at[1] }} under *{{ worst_rbc_at[0] }}*. The lowest 30-day liquidity coverage is {{ "%.2f"|format(worst_liq) }}x at {{ worst_liq_at[1] }} under *{{ worst_liq_at[0] }}*.
+
+## Data caveats
+
+{{ exceptions|length }} data exceptions are open or treated:
+{% for x in exceptions %}
+- {{ x.control }}, {{ x.item }} ({{ x.detail }}): {{ x.treatment|lower }}
+{% endfor %}

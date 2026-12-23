@@ -1,0 +1,102 @@
+<p align="center"><img src="output/hero.svg" width="100%" alt="Insurance investment risk monitor: headline results and capital ratio under eight scenarios"></p>
+
+<p align="center">
+<img alt="Python" src="https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white">
+<img alt="SQL" src="https://img.shields.io/badge/SQL-SQLite-003B57?logo=sqlite&logoColor=white">
+<img alt="Market data: FRED" src="https://img.shields.io/badge/market_data-FRED-257de0">
+<img alt="AI: human approved" src="https://img.shields.io/badge/AI-human_approved-008a17">
+<img alt="Holdings: synthetic" src="https://img.shields.io/badge/holdings-synthetic-666666">
+</p>
+
+<p align="center"><b>Should a life insurer buy this deal, and how much?</b><br>
+A working answer for investment risk teams, from messy holdings data to a committee-ready memo.</p>
+
+<p align="center"><a href="output/memo.md">Read the memo</a> · <a href="#run-it">Run it</a> · <a href="risk.py">See the engine</a></p>
+
+## What it solves for an investment risk team
+
+| The problem | What this does about it | Where |
+|---|---|---|
+| Exposures sit in separate systems and don't tie to the ledger | One controlled view by entity, asset class, rating, sector, geography and liquidity tier, with every break logged | `controls.sql`, `report.py` |
+| A deal looks good alone but strains the enterprise | Capital, liquidity, duration and concentration before and after, plus the largest size that fits | `risk.py`: `assess_deal` |
+| Stress tests are slow to rebuild and hard to defend | Seven repeatable scenarios with stated assumptions, several sized from FRED history | `risk.py`: `scenarios` |
+| Limit breaches and weakening credits surface late | Limits warn at 90% of use, and a watchlist flags positions with two or more warning signs | `check_limits`, `watchlist` |
+| AI saves time but is hard to govern | Quoted evidence, automatic checks, named approval and an audit log | `deal_intake.py` |
+| Committee papers are assembled by hand | The memo and dashboard come from the same run, so their numbers agree | `output/memo.md`, `output/dashboard.html` |
+
+**To use it on a real book:** replace the CSV files in `data/` with holdings, ledger, liability and derivative extracts, set your own limits in `data/limits.csv`, update the reporting date in `risk.py` and the entity names in `deal_intake.py`, and have the assumptions in `risk.py` reviewed. Read the known limits below first.
+
+## The example
+
+A $350mm data center deal looks fine on capital. Under a liquidity stress it breaks a limit, so the tool caps it at **$150mm** and writes the [committee memo](output/memo.md).
+
+![Tour of the dashboard: the new deal, stress and exposure charts by legal entity, then risk limits](docs/tour.gif)
+
+> [!NOTE]
+> All holdings, insurers and deals are synthetic. Limits, balance sheet inputs and default assumptions are illustrative. The market data used to size shocks is real (FRED).
+
+## How it works
+
+```mermaid
+flowchart LR
+    H[Holdings and ledger] --> C{{SQL controls}}
+    C -->|exceptions| X[Exception log]
+    C -->|clean positions| E[Risk engine]
+    F[FRED history] -->|shock sizes| E
+    T[Term sheet] --> A[Claude drafts terms]
+    A --> Q{{Evidence checks}}
+    Q --> P([Person approves])
+    P --> E
+    E --> D[Dashboard]
+    E --> M[Committee memo]
+```
+
+## Run it
+
+```bash
+python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
+python report.py      # writes the dashboard, memo and banner to output/
+python -m pytest -q
+```
+
+Optional: `python market.py` refreshes the FRED calibration; `python generate_data.py` rebuilds the synthetic book.
+
+AI intake needs credentials:
+
+```bash
+ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+python deal_intake.py extract data/term_sheet.txt
+python deal_intake.py approve --by "Your Name"
+python report.py
+```
+
+`extract` replaces `data/deal.json`, which ships with the same terms keyed by hand so the report runs without a key.
+
+## Details
+
+<details>
+<summary><b>Method in brief</b></summary>
+
+- **Capital.** NAIC life RBC C-1 pre-tax factors (20 bond categories, CM1-CM5, 30% equity, 45% residuals), combined as
+  `C-4a + sqrt((C-1o + C-3a)^2 + C-1cs^2 + C-2^2)`. The ratio is capital over that amount (company action level).
+- **Stress.** Baa spread and delinquency shocks move from the latest FRED value to the post-2000 peak. Other shocks are judgement.
+  Credit losses and downgrades hit capital. Bond price moves do not, because insurers hold bonds at amortised cost;
+  they do reduce what can be raised in a liquidity stress.
+- **CRE refinancing.** Mortgages due within 24 months are re-underwritten at the stressed rate and value; half of any shortfall is lost.
+- **New deals.** Funded from Treasuries. A deal is blocked if it causes a breach *or worsens an existing one*.
+- **AI intake.** Each field needs a verbatim quote. Code checks that the quote is in the document and the number is in the quote.
+  A person approves; editing afterwards voids the approval. Every step goes to `data/audit_log.jsonl`.
+
+</details>
+
+<details>
+<summary><b>Known limits</b></summary>
+
+- RBC omits taxes, the bond portfolio-size adjustment, concentration charges and smaller components.
+- CLOs use bond factors. The NAIC adopted new CLO factors in 2026; those are not implemented.
+- Holdings are duration-based, with no cash-flow, prepayment or CLO tranche models.
+- Unrated holdings are treated as NAIC 6 with certain default, so two data gaps raise stress losses until fixed.
+- Quote checks prove a number is in the document, not that it is the right number. That is why a person approves.
+- Approval records a typed name. A real deployment needs authenticated sign-off and a tamper-proof log.
+
+</details>

@@ -1,0 +1,14 @@
+{
+  "origin": "manual",
+  "fields": {
+    "issuer": "Halyard Data Infrastructure Holdings LLC",
+    "legal_entity": "Sample Life",
+    "asset_class": "Private Credit",
+    "sector": "Infrastructure",
+    "naic": "2.C",
+    "amount_mm": 350,
+    "spread_bp": 285,
+    "rate_duration": 5.9,
+    "spread_duration": 5.8
+  }
+}

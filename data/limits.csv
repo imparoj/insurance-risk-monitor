@@ -1,0 +1,10 @@
+metric,limit,direction,description
+big_pct,6.0,max,Below-investment-grade bonds (NAIC 3-6) % of book value
+cre_pct,20.0,max,Commercial mortgages + CMBS % of book value
+illiquid_pct,34.0,max,Liquidity tier 4 % of book value
+residual_alt_pct,3.5,max,Residual tranches + alternatives % of book value
+top_issuer_pct,1.5,max,Largest non-government issuer % of book value
+duration_gap,0.5,max,Absolute asset-liability duration gap in years
+rbc_ratio,350,min,RBC ratio today (company action level) %
+stressed_rbc_ratio,275,min,Lowest RBC ratio across stress scenarios %
+stressed_liquidity,1.5,min,Lowest 30-day liquidity coverage across stress scenarios (x)

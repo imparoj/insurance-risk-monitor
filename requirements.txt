@@ -1,0 +1,6 @@
+numpy
+pandas>=3
+jinja2
+pydantic
+anthropic
+pytest

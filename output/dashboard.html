@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Insurance investment risk monitor</title>
+<style>
+:root{color-scheme:light;--page:#f6f6f5;--surface:#fff;--ink:#191919;--muted:#666;--line:#e2e2e0;--series:#257de0;--critical:#dc3c3d;--warning:#fbb315;--good:#0aac23}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--page:#111;--surface:#191919;--ink:#efefef;--muted:#9c9c9c;--line:#333;--series:#338ced}}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:1120px;margin:auto;padding:32px 20px}h1{font-size:26px;margin:0}h2{font-size:18px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:75ch}.muted{color:var(--muted);font-size:13px}
+section{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:20px;margin-top:20px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px}.tiles b{display:block;font-size:26px;font-weight:600}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:640px;font-size:14px}th,td{text-align:left;padding:7px 12px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:500}.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.s{white-space:nowrap}.s::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--good)}
+.s.Breach{font-weight:600}.s.Breach::before{background:var(--critical);border-radius:1px}.s.Warning::before{background:var(--warning)}
+select{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+.controls{display:flex;gap:16px;flex-wrap:wrap;margin-top:20px}
+.chart{position:relative;margin-top:12px}.row{display:grid;grid-template-columns:150px 1fr 64px;gap:10px;align-items:center;min-height:30px;font-size:14px}
+.row:hover,.row:focus-visible{background:var(--page)}.track{position:relative;height:18px}.bar{height:18px;background:var(--series);border-radius:0 4px 4px 0}
+.limit{position:absolute;top:-6px;bottom:-6px;border-left:1.5px dashed var(--muted)}
+</style>
+</head>
+<body><main>
+<h1>Insurance investment risk monitor</h1>
+<p class="muted">As of November 30, 2026. Synthetic portfolio of three fictional insurers; stress sizes calibrated to FRED data. $ in millions.</p>
+
+<section class="tiles">
+<div><span class="muted">General account book value</span><b>$60.0bn</b><span class="muted">3 legal entities</span></div>
+<div><span class="muted">Limit breaches</span><b>5</b><span class="muted">of 27 limits tested</span></div>
+<div><span class="muted">Lowest stressed RBC ratio</span><b>311%</b><span class="muted">Sample Annuity, credit recession</span></div>
+<div><span class="muted">Lowest liquidity coverage</span><b>0.98x</b><span class="muted">Sample Annuity, liquidity stress</span></div>
+</section>
+
+<section>
+<h2>New deal: Halyard Data Infrastructure Holdings LLC</h2>
+<p>At $350mm the deal breaches a limit or worsens a breach. <b>$150mm is the largest size that fits.</b> Funded from Sample Life's Treasuries. NAIC 2.C, 285bp spread, 36% loss-adjusted spread on capital.
+Terms keyed by hand.</p>
+<div class="scroll"><table><tr><th>Measure</th><th class="n">Limit</th><th class="n">Before</th><th class="n">After</th><th>Status after</th></tr>
+<tr><td>Below-investment-grade bonds (NAIC 3-6) % of book value</td><td class="n">max 6</td><td class="n">4.30</td><td class="n">4.30</td><td><span class="s OK">OK</span></td></tr>
+<tr><td>Commercial mortgages + CMBS % of book value</td><td class="n">max 20</td><td class="n">19.00</td><td class="n">19.01</td><td><span class="s Warning">Warning</span></td></tr>
+<tr><td>Liquidity tier 4 % of book value</td><td class="n">max 34</td><td class="n">32.00</td><td class="n">33.18</td><td><span class="s Warning">Warning</span></td></tr>
+<tr><td>Residual tranches + alternatives % of book value</td><td class="n">max 3.5</td><td class="n">3.00</td><td class="n">3.00</td><td><span class="s OK">OK</span></td></tr>
+<tr><td>Largest non-government issuer % of book value</td><td class="n">max 1.5</td><td class="n">1.30</td><td class="n">1.30</td><td><span class="s OK">OK</span></td></tr>
+<tr><td>Absolute asset-liability duration gap in years</td><td class="n">max 0.5</td><td class="n">0.49</td><td class="n">0.45</td><td><span class="s Warning">Warning</span></td></tr>
+<tr><td>RBC ratio today (company action level) %</td><td class="n">min 350</td><td class="n">391.24</td><td class="n">388.40</td><td><span class="s Warning">Warning</span></td></tr>
+<tr><td>Lowest RBC ratio across stress scenarios %</td><td class="n">min 275</td><td class="n">330.66</td><td class="n">327.33</td><td><span class="s OK">OK</span></td></tr>
+<tr><td>Lowest 30-day liquidity coverage across stress scenarios (x)</td><td class="n">min 1.5</td><td class="n">1.55</td><td class="n">1.44</td><td><span class="s Breach">Breach</span></td></tr>
+</table></div>
+</section>
+
+<div class="controls">
+<label>Legal entity <select id="entity"><option selected>Sample Life</option><option>Sample Annuity</option><option>Sample Reinsurance</option></select></label>
+<label>Exposure by <select id="dim"><option value="asset_class">Asset class</option><option value="naic">NAIC designation</option><option value="sector">Sector</option><option value="geography">Geography</option><option value="liquidity_tier">Liquidity tier (1 = most liquid)</option><option value="currency">Currency</option></select></label>
+</div>
+<div class="pair">
+<section><h2>RBC ratio under stress</h2><p class="muted">Capital held as % of required (company action level). Dashed line: 275% limit.</p><div id="rbc" class="chart"></div></section>
+<section><h2>Exposure</h2><p class="muted">Book value, $mm. Hover for share of the entity.</p><div id="exposure" class="chart"></div></section>
+</div>
+
+<section><h2>Risk limits</h2><p class="muted">Warning starts at 90% of a limit.</p>
+<div class="scroll"><table><tr><th>Measure</th><th class="n">Limit</th><th>Sample Life</th><th>Sample Annuity</th><th>Sample Reinsurance</th></tr>
+<tr><td>Below-investment-grade bonds (NAIC 3-6) % of book value</td><td class="n">max 6</td><td><span class="s OK">4.30 OK</span></td><td><span class="s OK">4.30 OK</span></td><td><span class="s OK">3.98 OK</span></td></tr>
+<tr><td>Commercial mortgages + CMBS % of book value</td><td class="n">max 20</td><td><span class="s Warning">19.00 Warning</span></td><td><span class="s OK">14.00 OK</span></td><td><span class="s OK">17.00 OK</span></td></tr>
+<tr><td>Absolute asset-liability duration gap in years</td><td class="n">max 0.5</td><td><span class="s Warning">0.49 Warning</span></td><td><span class="s Breach">0.89 Breach</span></td><td><span class="s OK">0.31 OK</span></td></tr>
+<tr><td>Liquidity tier 4 % of book value</td><td class="n">max 34</td><td><span class="s Warning">32.00 Warning</span></td><td><span class="s OK">29.00 OK</span></td><td><span class="s Breach">35.00 Breach</span></td></tr>
+<tr><td>RBC ratio today (company action level) %</td><td class="n">min 350</td><td><span class="s OK">391.24 OK</span></td><td><span class="s Warning">371.85 Warning</span></td><td><span class="s OK">389.76 OK</span></td></tr>
+<tr><td>Residual tranches + alternatives % of book value</td><td class="n">max 3.5</td><td><span class="s OK">3.00 OK</span></td><td><span class="s OK">3.00 OK</span></td><td><span class="s OK">3.00 OK</span></td></tr>
+<tr><td>Lowest 30-day liquidity coverage across stress scenarios (x)</td><td class="n">min 1.5</td><td><span class="s Warning">1.55 Warning</span></td><td><span class="s Breach">0.98 Breach</span></td><td><span class="s OK">1.73 OK</span></td></tr>
+<tr><td>Lowest RBC ratio across stress scenarios %</td><td class="n">min 275</td><td><span class="s OK">330.66 OK</span></td><td><span class="s OK">311.38 OK</span></td><td><span class="s OK">329.11 OK</span></td></tr>
+<tr><td>Largest non-government issuer % of book value</td><td class="n">max 1.5</td><td><span class="s OK">1.30 OK</span></td><td><span class="s Breach">1.87 Breach</span></td><td><span class="s Breach">1.86 Breach</span></td></tr>
+</table></div></section>
+
+<section><h2>Stress results</h2>
+<div class="scroll"><table><tr><th>Scenario</th><th>Entity</th><th class="n">Credit loss</th><th class="n">Market value change</th><th class="n">RBC ratio %</th><th class="n">Liquidity (x)</th></tr>
+<tr><td>Today</td><td>Sample Annuity</td><td class="n">0</td><td class="n">0</td><td class="n">372</td><td class="n">no outflow</td></tr>
+<tr><td>Today</td><td>Sample Life</td><td class="n">0</td><td class="n">0</td><td class="n">391</td><td class="n">no outflow</td></tr>
+<tr><td>Today</td><td>Sample Reinsurance</td><td class="n">0</td><td class="n">0</td><td class="n">390</td><td class="n">no outflow</td></tr>
+<tr><td>Credit recession</td><td>Sample Annuity</td><td class="n">358</td><td class="n">-2,687</td><td class="n">311</td><td class="n">7.83</td></tr>
+<tr><td>Credit recession</td><td>Sample Life</td><td class="n">580</td><td class="n">-3,947</td><td class="n">331</td><td class="n">15.91</td></tr>
+<tr><td>Credit recession</td><td>Sample Reinsurance</td><td class="n">183</td><td class="n">-1,318</td><td class="n">329</td><td class="n">16.96</td></tr>
+<tr><td>Higher for longer</td><td>Sample Annuity</td><td class="n">175</td><td class="n">-1,962</td><td class="n">341</td><td class="n">2.13</td></tr>
+<tr><td>Higher for longer</td><td>Sample Life</td><td class="n">264</td><td class="n">-3,000</td><td class="n">366</td><td class="n">3.11</td></tr>
+<tr><td>Higher for longer</td><td>Sample Reinsurance</td><td class="n">93</td><td class="n">-966</td><td class="n">357</td><td class="n">3.51</td></tr>
+<tr><td>CRE refinancing</td><td>Sample Annuity</td><td class="n">154</td><td class="n">-1,221</td><td class="n">342</td><td class="n">10.75</td></tr>
+<tr><td>CRE refinancing</td><td>Sample Life</td><td class="n">252</td><td class="n">-1,868</td><td class="n">363</td><td class="n">13.61</td></tr>
+<tr><td>CRE refinancing</td><td>Sample Reinsurance</td><td class="n">116</td><td class="n">-637</td><td class="n">346</td><td class="n">15.69</td></tr>
+<tr><td>Consumer deterioration</td><td>Sample Annuity</td><td class="n">140</td><td class="n">-948</td><td class="n">355</td><td class="n">13.11</td></tr>
+<tr><td>Consumer deterioration</td><td>Sample Life</td><td class="n">258</td><td class="n">-1,463</td><td class="n">375</td><td class="n">26.53</td></tr>
+<tr><td>Consumer deterioration</td><td>Sample Reinsurance</td><td class="n">68</td><td class="n">-462</td><td class="n">374</td><td class="n">28.17</td></tr>
+<tr><td>Liquidity stress</td><td>Sample Annuity</td><td class="n">0</td><td class="n">-3,055</td><td class="n">372</td><td class="n">0.98</td></tr>
+<tr><td>Liquidity stress</td><td>Sample Life</td><td class="n">0</td><td class="n">-4,652</td><td class="n">391</td><td class="n">1.55</td></tr>
+<tr><td>Liquidity stress</td><td>Sample Reinsurance</td><td class="n">0</td><td class="n">-1,492</td><td class="n">390</td><td class="n">1.73</td></tr>
+<tr><td>FX collateral</td><td>Sample Annuity</td><td class="n">0</td><td class="n">-461</td><td class="n">372</td><td class="n">5.49</td></tr>
+<tr><td>FX collateral</td><td>Sample Life</td><td class="n">0</td><td class="n">-711</td><td class="n">391</td><td class="n">6.10</td></tr>
+<tr><td>FX collateral</td><td>Sample Reinsurance</td><td class="n">0</td><td class="n">-226</td><td class="n">390</td><td class="n">6.86</td></tr>
+<tr><td>Capital rule change</td><td>Sample Annuity</td><td class="n">0</td><td class="n">0</td><td class="n">361</td><td class="n">no outflow</td></tr>
+<tr><td>Capital rule change</td><td>Sample Life</td><td class="n">0</td><td class="n">0</td><td class="n">380</td><td class="n">no outflow</td></tr>
+<tr><td>Capital rule change</td><td>Sample Reinsurance</td><td class="n">0</td><td class="n">0</td><td class="n">378</td><td class="n">no outflow</td></tr>
+</table></div>
+<h2 style="margin-top:20px">What each scenario assumes</h2>
+<ul><li><b>Credit recession:</b> Baa spread returns to 2008 peak (+460bp); business defaults x3.5</li><li><b>Higher for longer:</b> Rates +150bp; floating-rate borrowers strain; surrenders rise</li><li><b>CRE refinancing:</b> CRE delinquency returns to 2010 peak (x5.9); values -30%</li><li><b>Consumer deterioration:</b> Card delinquency returns to 2009 peak (x2.4), doubled for ABS</li><li><b>Liquidity stress:</b> Mass surrender with rates +200bp and spreads +150bp</li><li><b>FX collateral:</b> US dollar -20%: FX hedges lose and collateral is called in cash</li><li><b>Capital rule change:</b> Hypothetical: residual charge 45% to 60%, CLO factors x1.5</li></ul>
+<p class="muted">Calibration: DGS10 5.02 on 2026-12-21, peak 6.79 on 2000-01-20; BAA10Y 1.56 on 2026-12-21, peak 6.16 on 2008-12-04; DRCCLACBS 2.83 on 2026-07-01, peak 6.77 on 2009-04-01; DRCRELEXFACBS 1.48 on 2026-07-01, peak 8.76 on 2010-04-01; DRBLACBS 1.27 on 2026-07-01, peak 4.39 on 2009-07-01.</p></section>
+
+<section><h2>Watchlist</h2><p class="muted">14 positions, $839mm book value, each with at least two warning signals.</p>
+<div class="scroll"><table><tr><th>Position</th><th>Entity</th><th>Class</th><th>NAIC</th><th class="n">Book $mm</th><th>Signals</th></tr>
+<tr><td>P0819</td><td>Sample Annuity</td><td>Commercial Mortgage</td><td>CM4</td><td class="n">35.8</td><td>Downgraded 2+ notches, Marked below 88% of book, Loan-to-value over 75%, Debt yield under 8%, Mortgage due within 24 months</td></tr>
+<tr><td>P0814</td><td>Sample Annuity</td><td>Commercial Mortgage</td><td>CM4</td><td class="n">50.8</td><td>Downgraded 2+ notches, Marked below 88% of book, Loan-to-value over 75%, Debt yield under 8%</td></tr>
+<tr><td>P0208</td><td>Sample Life</td><td>Private Credit</td><td>4.B</td><td class="n">81.0</td><td>Downgraded 2+ notches, Marked below 88% of book, Paying interest in kind</td></tr>
+<tr><td>P0824</td><td>Sample Annuity</td><td>Commercial Mortgage</td><td>CM4</td><td class="n">32.3</td><td>Downgraded 2+ notches, Marked below 88% of book, Loan-to-value over 75%</td></tr>
+<tr><td>P0171</td><td>Sample Life</td><td>Private Credit</td><td>3.B</td><td class="n">92.4</td><td>Downgraded 2+ notches, Marked below 88% of book</td></tr>
+<tr><td>P1024</td><td>Sample Reinsurance</td><td>Commercial Mortgage</td><td>CM4</td><td class="n">86.2</td><td>Loan-to-value over 75%, Debt yield under 8%</td></tr>
+<tr><td>P0170</td><td>Sample Life</td><td>Private Credit</td><td>3.B</td><td class="n">85.5</td><td>Downgraded 2+ notches, Marked below 88% of book</td></tr>
+<tr><td>P0022</td><td>Sample Life</td><td>Public Corporate</td><td>2.C</td><td class="n">80.9</td><td>Downgraded 2+ notches, Marked below 88% of book</td></tr>
+<tr><td>P0196</td><td>Sample Life</td><td>Private Credit</td><td>3.B</td><td class="n">76.3</td><td>Downgraded 2+ notches, Marked below 88% of book</td></tr>
+<tr><td>P0028</td><td>Sample Life</td><td>Public Corporate</td><td>2.C</td><td class="n">63.2</td><td>Downgraded 2+ notches, Marked below 88% of book</td></tr>
+<tr><td>P0036</td><td>Sample Life</td><td>Public Corporate</td><td>2.C</td><td class="n">50.0</td><td>Downgraded 2+ notches, Marked below 88% of book</td></tr>
+<tr><td>P1030</td><td>Sample Reinsurance</td><td>Commercial Mortgage</td><td>CM3</td><td class="n">42.9</td><td>Debt yield under 8%, Mortgage due within 24 months</td></tr>
+<tr><td>P0199</td><td>Sample Life</td><td>Private Credit</td><td>4.B</td><td class="n">39.5</td><td>Downgraded 2+ notches, Marked below 88% of book</td></tr>
+<tr><td>P0193</td><td>Sample Life</td><td>Private Credit</td><td>4.B</td><td class="n">22.1</td><td>Downgraded 2+ notches, Marked below 88% of book</td></tr>
+</table></div></section>
+
+<section><h2>Data exceptions</h2>
+<div class="scroll"><table><tr><th>Control</th><th>Item</th><th>Detail</th><th>Treatment</th></tr>
+<tr><td>Duplicate position</td><td>P0039</td><td>2 copies</td><td>Extra copies dropped</td></tr>
+<tr><td>Duplicate position</td><td>P0178</td><td>2 copies</td><td>Extra copies dropped</td></tr>
+<tr><td>Invalid NAIC designation</td><td>P0030</td><td>missing</td><td>Treated as NAIC 6 until fixed</td></tr>
+<tr><td>Invalid NAIC designation</td><td>P0172</td><td>BBB-</td><td>Treated as NAIC 6 until fixed</td></tr>
+<tr><td>Price outside 40-160% of book</td><td>P0023</td><td>9835.0% of book</td><td>Book value used as market value</td></tr>
+<tr><td>Valuation older than 95 days</td><td>P0176</td><td>2026-05-04</td><td>Mark used; needs refresh</td></tr>
+<tr><td>Book value does not tie to ledger</td><td>Sample Annuity / CMBS</td><td>-18.4 $mm vs ledger</td><td>Open: not adjusted</td></tr>
+</table></div></section>
+</main>
+<script>
+const D = {"exposures": {"asset_class": {"Sample Annuity": {"Alternatives": 400.0, "CLO": 2400.0, "CLO/ABS Residual": 200.0, "CMBS": 1000.0, "Commercial Mortgage": 1800.0, "Consumer ABS": 1400.0, "Private Credit": 3400.0, "Public Corporate": 6800.0, "RMBS": 1200.0, "Treasury": 1400.0}, "Sample Life": {"Alternatives": 600.0, "CLO": 2100.0, "CLO/ABS Residual": 300.0, "CMBS": 2100.0, "Commercial Mortgage": 3600.0, "Consumer ABS": 2100.0, "Private Credit": 5100.0, "Public Corporate": 10200.0, "RMBS": 1800.0, "Treasury": 2100.0}, "Sample Reinsurance": {"Alternatives": 200.0, "CLO": 900.0, "CLO/ABS Residual": 100.0, "CMBS": 500.0, "Commercial Mortgage": 1200.0, "Consumer ABS": 700.0, "Private Credit": 2000.0, "Public Corporate": 3100.0, "RMBS": 600.0, "Treasury": 700.0}}, "naic": {"Sample Annuity": {"1.A": 3964.4, "1.B": 548.9, "1.C": 1292.1, "1.D": 1139.5, "1.F": 1877.4, "1.G": 1370.2, "2.A": 2480.8, "2.B": 2519.1, "2.C": 1547.3, "3.A": 93.3, "3.B": 323.8, "3.C": 200.8, "4.B": 242.5, "CM1": 815.0, "CM2": 501.8, "CM3": 364.3, "CM4": 118.9, "EQUITY": 400.0, "RESIDUAL": 200.0}, "Sample Life": {"1.A": 6065.3, "1.B": 570.9, "1.C": 1697.7, "1.D": 1309.3, "1.F": 2471.3, "1.G": 2893.3, "2.A": 3098.4, "2.B": 3563.4, "2.C": 2539.6, "3.A": 168.0, "3.B": 716.0, "3.C": 44.6, "4.B": 261.6, "6": 100.7, "CM1": 1358.4, "CM2": 1194.0, "CM3": 1047.6, "EQUITY": 600.0, "RESIDUAL": 300.0}, "Sample Reinsurance": {"1.A": 1984.6, "1.B": 75.0, "1.C": 426.8, "1.D": 490.8, "1.F": 1067.3, "1.G": 1058.6, "2.A": 836.5, "2.B": 1434.7, "2.C": 727.2, "3.A": 102.3, "3.B": 221.6, "4.B": 74.5, "CM1": 349.6, "CM2": 430.0, "CM3": 286.2, "CM4": 134.2, "EQUITY": 200.0, "RESIDUAL": 100.0}}, "sector": {"Sample Annuity": {"Asset-Based Finance": 887.2, "Auto": 836.1, "Business Services": 605.7, "Corporate Loans": 2527.1, "Credit Card": 331.7, "Energy": 1438.9, "Financials": 1370.4, "Government": 1400.0, "Healthcare": 2267.8, "Hotel": 553.5, "Industrial RE": 537.3, "Industrials": 1049.4, "Infrastructure": 746.4, "Multifamily": 512.0, "Office": 857.1, "Private Equity": 178.8, "Residential": 1200.0, "Retail": 340.1, "Software": 506.9, "Technology": 734.8, "Unsecured Consumer": 305.1, "Utilities": 813.7}, "Sample Life": {"Asset-Based Finance": 864.9, "Auto": 766.5, "Business Services": 1110.6, "Corporate Loans": 2291.6, "Credit Card": 661.2, "Energy": 2249.8, "Financials": 1494.3, "Government": 2100.0, "Healthcare": 2746.7, "Hotel": 885.5, "Industrial RE": 1266.1, "Industrials": 1804.2, "Infrastructure": 1175.4, "Multifamily": 1730.4, "Office": 1330.3, "Private Equity": 275.1, "Residential": 1800.0, "Retail": 487.7, "Software": 1362.5, "Technology": 1559.8, "Unsecured Consumer": 780.7, "Utilities": 1256.8}, "Sample Reinsurance": {"Asset-Based Finance": 387.2, "Auto": 269.1, "Business Services": 373.8, "Corporate Loans": 973.3, "Credit Card": 343.5, "Energy": 600.2, "Financials": 592.3, "Government": 700.0, "Healthcare": 722.9, "Hotel": 370.1, "Industrial RE": 322.7, "Industrials": 581.8, "Infrastructure": 537.1, "Multifamily": 407.0, "Office": 295.3, "Private Equity": 35.3, "Residential": 600.0, "Retail": 304.9, "Software": 500.1, "Technology": 456.4, "Unsecured Consumer": 114.1, "Utilities": 512.7}}, "geography": {"Sample Annuity": {"Eurozone": 664.4, "UK": 888.3, "US Midwest": 5370.6, "US Northeast": 4222.4, "US South": 4685.1, "US West": 4169.4}, "Sample Life": {"Eurozone": 1352.7, "UK": 939.6, "US Midwest": 7630.1, "US Northeast": 6699.9, "US South": 6051.4, "US West": 7326.3}, "Sample Reinsurance": {"Eurozone": 390.5, "UK": 275.7, "US Midwest": 2468.5, "US Northeast": 2832.8, "US South": 1942.9, "US West": 2089.6}}, "liquidity_tier": {"Sample Annuity": {"1": 1400.0, "2": 6800.0, "3": 6000.0, "4": 5800.0}, "Sample Life": {"1": 2100.0, "2": 10200.0, "3": 8100.0, "4": 9600.0}, "Sample Reinsurance": {"1": 700.0, "2": 3100.0, "3": 2700.0, "4": 3500.1}}, "currency": {"Sample Annuity": {"EUR": 664.4, "GBP": 888.3, "USD": 18447.4}, "Sample Life": {"EUR": 1352.7, "GBP": 939.6, "USD": 27707.7}, "Sample Reinsurance": {"EUR": 390.5, "GBP": 275.7, "USD": 9333.8}}}, "rbc_limit": 275.0, "rbc": {"Sample Life": {"Today": 391.2, "Credit recession": 330.7, "Higher for longer": 365.5, "CRE refinancing": 362.6, "Consumer deterioration": 374.6, "Liquidity stress": 391.2, "FX collateral": 391.2, "Capital rule change": 380.1}, "Sample Annuity": {"Today": 371.9, "Credit recession": 311.4, "Higher for longer": 341.4, "CRE refinancing": 342.4, "Consumer deterioration": 354.6, "Liquidity stress": 371.9, "FX collateral": 371.9, "Capital rule change": 360.6}, "Sample Reinsurance": {"Today": 389.8, "Credit recession": 329.1, "Higher for longer": 357.1, "CRE refinancing": 346.4, "Consumer deterioration": 374.0, "Liquidity stress": 389.8, "FX collateral": 389.8, "Capital rule change": 378.4}}}, $ = id => document.getElementById(id);
+function bars(el, data, fmt, tip, limit) {
+  const max = Math.max(...Object.values(data), limit || 0);
+  el.replaceChildren(...Object.entries(data).map(([k, v]) => {
+    const row = document.createElement('div'), bar = document.createElement('div'), track = document.createElement('div');
+    const name = document.createElement('span'), val = document.createElement('span');
+    row.className = 'row'; row.tabIndex = 0; row.title = tip(k, v); track.className = 'track'; bar.className = 'bar';
+    bar.style.width = Math.max(0, 100 * v / max) + '%'; name.textContent = k; val.textContent = fmt(v); val.className = 'n';
+    track.append(bar);
+    if (limit) { const l = document.createElement('div'); l.className = 'limit'; l.style.left = 100 * limit / max + '%'; track.append(l); }
+    row.append(name, track, val); return row;
+  }));
+}
+function draw() {
+  const e = $('entity').value, dim = $('dim').value, x = D.exposures[dim][e];
+  const total = Object.values(x).reduce((a, b) => a + b, 0);
+  bars($('rbc'), D.rbc[e], v => v.toFixed(0) + '%', (k, v) => `${k}: ${v}% vs ${D.rbc_limit}% limit`, D.rbc_limit);
+  const ordered = ['naic', 'liquidity_tier'].includes(dim) ? x : Object.fromEntries(Object.entries(x).sort((a, b) => b[1] - a[1]));
+  bars($('exposure'), ordered, v => Math.round(v).toLocaleString(), (k, v) => `${k}: $${v.toLocaleString()}mm, ${(100 * v / total).toFixed(1)}%`);
+}
+$('entity').onchange = $('dim').onchange = draw; draw();
+</script>
+</body></html>

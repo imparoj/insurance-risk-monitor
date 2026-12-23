@@ -1,0 +1,7 @@
+legal_entity,instrument,notional,dv01
+Sample Annuity,FX swap,1472.2,0.0
+Sample Life,FX swap,2197.0,0.0
+Sample Reinsurance,FX swap,631.4,0.0
+Sample Life,Receive-fixed swap,4000.0,3.2
+Sample Annuity,Receive-fixed swap,1500.0,0.9
+Sample Reinsurance,Receive-fixed swap,900.0,0.8

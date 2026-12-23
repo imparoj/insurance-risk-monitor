@@ -1,0 +1,31 @@
+legal_entity,asset_class,book_value
+Sample Annuity,Alternatives,400.01
+Sample Annuity,CLO,2399.98
+Sample Annuity,CLO/ABS Residual,200.0
+Sample Annuity,CMBS,1018.41
+Sample Annuity,Commercial Mortgage,1800.01
+Sample Annuity,Consumer ABS,1399.98
+Sample Annuity,Private Credit,3400.01
+Sample Annuity,Public Corporate,6800.0
+Sample Annuity,RMBS,1200.0
+Sample Annuity,Treasury,1400.01
+Sample Life,Alternatives,600.0
+Sample Life,CLO,2099.99
+Sample Life,CLO/ABS Residual,300.02
+Sample Life,CMBS,2099.99
+Sample Life,Commercial Mortgage,3599.98
+Sample Life,Consumer ABS,2100.02
+Sample Life,Private Credit,5100.02
+Sample Life,Public Corporate,10200.01
+Sample Life,RMBS,1800.01
+Sample Life,Treasury,2099.99
+Sample Reinsurance,Alternatives,199.99
+Sample Reinsurance,CLO,900.01
+Sample Reinsurance,CLO/ABS Residual,100.0
+Sample Reinsurance,CMBS,500.0
+Sample Reinsurance,Commercial Mortgage,1200.03
+Sample Reinsurance,Consumer ABS,700.0
+Sample Reinsurance,Private Credit,2000.04
+Sample Reinsurance,Public Corporate,3099.96
+Sample Reinsurance,RMBS,600.0
+Sample Reinsurance,Treasury,700.0
