@@ -126,7 +126,9 @@ def test_deal_is_funded_and_max_size_is_tight(book):
     after = risk.add_deal(pos, deal)
     assert after.market_value.sum() == pytest.approx(pos.market_value.sum())
     assert risk.assess_deal(pos, liab, deriv, market, limits, deal)["max_size"] == 0      # short of cash before the deal
-    limits = limits.assign(limit=limits.limit.where(limits.metric != "stressed_liquidity", 1.4))
+    # a limit just under today's coverage leaves room for part of the deal
+    today = risk.measure(pos, liab, deriv, market)[0].stressed_liquidity[deal["legal_entity"]]
+    limits = limits.assign(limit=limits.limit.where(limits.metric != "stressed_liquidity", today - .05))
     result = risk.assess_deal(pos, liab, deriv, market, limits, deal)
     assert result["blocking"] and 0 < result["max_size"] < deal["amount_mm"]
     fits = risk.assess_deal(pos, liab, deriv, market, limits, deal | {"amount_mm": result["max_size"]})
@@ -238,6 +240,7 @@ def test_sensitivities_restore_the_model():
     assert by["Default rates doubled"]["stressed"] < base["stressed"]
     assert by["Half of today's 30-day sale capacity"]["liquidity"] < base["liquidity"]
     assert by["Combined crisis scenario left out"]["liquidity"] > base["liquidity"]
+    assert by["No market freeze when spreads widen"]["cash"] < base["cash"] < by["Market freeze twice as strong"]["cash"]
     assert by["No portfolio size factor"]["rbc"] > base["rbc"]
     assert risk.PD["1.A"] == .0001 and risk.THIN_CLO_SURCHARGE == .1177
 
@@ -288,6 +291,13 @@ def test_downgraded_holdings_are_harder_to_sell(book):
     hit = risk.evaluate(pos, liab, hedges, risk.Scenario("s", lapse=.1, migrate={"*": .5}, notches=2), 4.0)
     assert calm == pytest.approx(100 * .25 * .96)
     assert hit.liquid_sources["A"] == pytest.approx(calm * (.5 + .5 * .75 ** 2))      # half fall two notches
+
+
+def test_markets_freeze_as_spreads_widen():
+    pos = pd.concat([one(), one(asset_class="Treasury", naic="1.A"), one(asset_class="CLO")])
+    share = risk.position_results(pos, risk.Scenario("s", baa_bp=200, migrate={"CLO": 1}), 4.0).saleable
+    assert share.tolist() == pytest.approx([.7, 1, .7 * .75])                         # Treasuries still trade
+    assert risk.position_results(pos, risk.Scenario("s", baa_bp=900), 4.0).saleable.tolist() == [0, 1, 0]
 
 
 def test_first_crossing():

@@ -36,7 +36,7 @@ One assumption changed at a time. RBC and liquidity show the weakest legal entit
 
 Sizes are tested in $25mm steps up to twice the request.
 
-**Main finding:** the deal fails on cash, not on credit or capital. How much depends on what can be sold in 30 days and at what discount, and on credit and cash trouble arriving together. Those inputs are judgement, so they are the first thing to replace with real data.
+**Main finding:** the deal fails on cash, not on credit or capital, and no tested assumption makes it fit. How much cash it needs depends heavily on how markets freeze, what can be sold in 30 days and at what discount. Those inputs are judgement, so they are the first thing to replace with real data.
 
 ## New CLO capital factors
 
@@ -68,7 +68,7 @@ The effect is small here because this portfolio holds mostly senior tranches. A 
 | CLOs rated 2.C to 5.C are assumed to be thin tranches | Capital is overstated for thick tranches |
 | In the reverse stress test, the share downgraded and the notches they fall both grow with severity | Judgement, not fitted to rating history. It decides where capital fails in extreme credit shocks |
 | The two crisis scenarios take two years of credit losses at once, alongside 30 days of surrenders | Cash looks somewhat tighter than it would be |
-| The share of bonds that can be sold in 30 days does not shrink when spreads widen; only prices and downgrades respond | Cash is overstated in the 2008-style crisis, when markets froze |
+| How fast markets freeze as spreads widen (15% less can be sold per 100bp) is judgement | Cash could be off in either direction; see the two freeze rows above |
 | One default multiplier per asset class, with no correlation between names | Clustered losses are understated |
 
 ## Before real use

@@ -32,6 +32,7 @@ CRE = ["Commercial Mortgage", "CMBS"]
 SELLABLE_30D = {1: 1.0, 2: .25, 3: .08, 4: 0.0}       # share of market value that can be sold in 30 days
 SALE_HAIRCUT = {1: .01, 2: .04, 3: .10, 4: 1.0}
 DOWNGRADE_SALE_CUT = .25                               # sale capacity lost for each notch a holding falls
+FREEZE_PER_100BP = .15                                 # and for each 100bp the Baa spread widens; Treasuries still trade
 REFI_DSCR, REFI_LTV, REFI_DEFAULT = 1.25, .65, .50     # new-loan tests; share of shortfall ultimately lost
 
 
@@ -151,7 +152,8 @@ def position_results(pos, s, treasury_10y):
 
     factor = (1 - share) * fallen(0) + share * ((1 - part) * fallen(whole) + part * fallen(whole + 1))
     return pd.DataFrame({"loss": loss, "mv_change": mv_change, "c1": (pos.book_value - loss) * factor,
-                         "saleable": 1 - share + share * (1 - DOWNGRADE_SALE_CUT) ** s.notches})
+                         "saleable": (1 - share + share * (1 - DOWNGRADE_SALE_CUT) ** s.notches)
+                         * np.where(pos.asset_class == "Treasury", 1, max(0, 1 - FREEZE_PER_100BP * s.baa_bp / 100))})
 
 
 def _c1_factor(naic, asset_class, s):
@@ -252,7 +254,7 @@ def scale_shocks(s, k, treasury_10y):
 
 
 FAILURE = {"rbc_ratio": 100, "liquidity_coverage": 1.0}      # company action level; cash no longer covers outflows
-MAX_SCALE, SCALE_STEP = 5, .25
+MAX_SCALE, SCALE_STEP = 5, .125
 
 
 def _first_crossing(value, floor):
@@ -261,7 +263,10 @@ def _first_crossing(value, floor):
     if not (used >= 1).any():
         return np.inf
     i = int(np.argmax(used >= 1))
-    return 0.0 if i == 0 else float(value.index[i - 1] + SCALE_STEP * (1 - used[i - 1]) / (used[i] - used[i - 1]))
+    if i == 0:
+        return 0.0
+    low, high = value.index[i - 1], value.index[i]
+    return float(low + (high - low) * (1 - used[i - 1]) / (used[i] - used[i - 1]))
 
 
 def reverse_stress(pos, liab, deriv, market, limits):

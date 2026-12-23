@@ -29,6 +29,8 @@ CHALLENGES = [  # label, name in risk.py, replacement value
     ("Sale haircuts doubled", "SALE_HAIRCUT", scaled(risk.SALE_HAIRCUT, 2)),
     ("Downgrades cut sale capacity twice as much", "DOWNGRADE_SALE_CUT", .5),
     ("Combined crisis scenario left out", "scenarios", without_combined_crisis),
+    ("No market freeze when spreads widen", "FREEZE_PER_100BP", 0.0),
+    ("Market freeze twice as strong", "FREEZE_PER_100BP", .30),
     ("Whole refinancing shortfall lost", "REFI_DEFAULT", 1.0),
     ("No portfolio size factor", "SIZE_BANDS", [(float("inf"), 1.0)]),
     ("No thin-tranche CLO surcharge", "THIN_CLO_SURCHARGE", 0.0),

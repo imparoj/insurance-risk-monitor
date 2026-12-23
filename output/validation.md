@@ -30,22 +30,24 @@ One assumption changed at a time. RBC and liquidity show the weakest legal entit
 
 | Change | RBC today | RBC stressed | Liquidity stressed | Breaches | Deal size | Cash needed |
 |---|---|---|---|---|---|---|
-| **Model as built** | 357% | 291% | 0.94x | 6 | none | $312mm |
-| Default rates doubled | 357% | 263% | 0.94x | 8 | none | $326mm |
-| Loss severity up by a quarter | 357% | 285% | 0.94x | 6 | none | $316mm |
-| Half of today's 30-day sale capacity | 357% | 291% | 0.47x | 7 | none | $2069mm |
-| Only non-Treasury sale capacity halved | 357% | 291% | 0.68x | 7 | none | $1378mm |
-| Sale haircuts doubled | 357% | 291% | 0.91x | 6 | none | $448mm |
-| Downgrades cut sale capacity twice as much | 357% | 291% | 0.91x | 6 | none | $454mm |
-| Combined crisis scenario left out | 357% | 291% | 0.98x | 5 | $150mm | $149mm |
-| Whole refinancing shortfall lost | 357% | 291% | 0.94x | 6 | none | $312mm |
-| No portfolio size factor | 417% | 345% | 0.94x | 6 | none | $312mm |
-| No thin-tranche CLO surcharge | 357% | 293% | 0.94x | 6 | none | $312mm |
-| Two unrated holdings treated as 2.B, not NAIC 6 | 357% | 291% | 0.94x | 6 | none | $304mm |
+| **Model as built** | 357% | 291% | 0.82x | 7 | none | $792mm |
+| Default rates doubled | 357% | 263% | 0.82x | 9 | none | $802mm |
+| Loss severity up by a quarter | 357% | 285% | 0.82x | 7 | none | $794mm |
+| Half of today's 30-day sale capacity | 357% | 291% | 0.41x | 7 | none | $2308mm |
+| Only non-Treasury sale capacity halved | 357% | 291% | 0.62x | 7 | none | $1618mm |
+| Sale haircuts doubled | 357% | 291% | 0.80x | 7 | none | $900mm |
+| Downgrades cut sale capacity twice as much | 357% | 291% | 0.80x | 7 | none | $902mm |
+| Combined crisis scenario left out | 357% | 291% | 0.83x | 6 | none | $665mm |
+| No market freeze when spreads widen | 357% | 291% | 0.94x | 6 | none | $312mm |
+| Market freeze twice as strong | 357% | 291% | 0.63x | 7 | none | $1271mm |
+| Whole refinancing shortfall lost | 357% | 291% | 0.82x | 7 | none | $792mm |
+| No portfolio size factor | 417% | 345% | 0.82x | 7 | none | $792mm |
+| No thin-tranche CLO surcharge | 357% | 293% | 0.82x | 7 | none | $792mm |
+| Two unrated holdings treated as 2.B, not NAIC 6 | 357% | 291% | 0.82x | 7 | none | $785mm |
 
 Sizes are tested in $25mm steps up to twice the request.
 
-**Main finding:** the deal fails on cash, not on credit or capital. How much depends on what can be sold in 30 days and at what discount, and on credit and cash trouble arriving together. Those inputs are judgement, so they are the first thing to replace with real data.
+**Main finding:** the deal fails on cash, not on credit or capital, and no tested assumption makes it fit. How much cash it needs depends heavily on how markets freeze, what can be sold in 30 days and at what discount. Those inputs are judgement, so they are the first thing to replace with real data.
 
 ## New CLO capital factors
 
@@ -79,7 +81,7 @@ The effect is small here because this portfolio holds mostly senior tranches. A 
 | CLOs rated 2.C to 5.C are assumed to be thin tranches | Capital is overstated for thick tranches |
 | In the reverse stress test, the share downgraded and the notches they fall both grow with severity | Judgement, not fitted to rating history. It decides where capital fails in extreme credit shocks |
 | The two crisis scenarios take two years of credit losses at once, alongside 30 days of surrenders | Cash looks somewhat tighter than it would be |
-| The share of bonds that can be sold in 30 days does not shrink when spreads widen; only prices and downgrades respond | Cash is overstated in the 2008-style crisis, when markets froze |
+| How fast markets freeze as spreads widen (15% less can be sold per 100bp) is judgement | Cash could be off in either direction; see the two freeze rows above |
 | One default multiplier per asset class, with no correlation between names | Clustered losses are understated |
 
 ## Before real use
