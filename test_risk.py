@@ -211,20 +211,27 @@ def test_sensitivities_restore_the_model():
     base = rows[0]
     assert by["Default rates doubled"]["stressed"] < base["stressed"]
     assert by["Half of today's 30-day sale capacity"]["liquidity"] < base["liquidity"]
+    assert by["Recession downgrades hit during the liquidity stress"]["liquidity"] < base["liquidity"]
     assert by["No portfolio size factor"]["rbc"] > base["rbc"]
     assert risk.PD["1.A"] == .0001 and risk.THIN_CLO_SURCHARGE == .1177
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="needs Node.js")
-def test_browser_sizer_matches_the_engine(book):
+@pytest.mark.parametrize("count, downgrades", [(18, False), (6, True)])
+def test_browser_sizer_matches_the_engine(book, monkeypatch, count, downgrades):
     """The website's JavaScript must give the same answer as risk.py for varied deals."""
     from sizer import CLASSES, sizer_data
     pos, liab, deriv, market, limits, _ = book
+    if downgrades:      # downgrades in the scenario that sets the worst liquidity, so the lost sale capacity matters
+        standard = risk.scenarios(market)
+        monkeypatch.setattr(risk, "scenarios", lambda _: [
+            risk.replace(s, migrate={"*": .5, "Treasury": 0}, notches=2) if s.name == "Liquidity stress" else s
+            for s in standard])
     rng = np.random.default_rng(1)
     deals = [dict(issuer="New", sector="S", legal_entity=liab.index[i % 3], asset_class=CLASSES[i % 6],
                   naic=str(rng.choice(risk.BOND)), amount_mm=int(rng.integers(1, 24)) * 25,
                   spread_bp=int(rng.integers(50, 600)), rate_duration=round(rng.uniform(0, 14), 1),
-                  spread_duration=round(rng.uniform(0, 14), 1)) for i in range(18)]
+                  spread_duration=round(rng.uniform(0, 14), 1)) for i in range(count)]
     script = (risk.DATA.parent / "templates" / "sizer.js").read_text() + (
         f"const D={json.dumps(sizer_data(pos, liab, deriv, market, limits))};"
         f"console.log(JSON.stringify({json.dumps(deals)}.map(d => assessDeal(D, d, 2 * d.amount_mm))))")
@@ -248,6 +255,17 @@ def test_deeper_downgrades_by_hand():
     assert risk.position_results(one(), s, 4.0).c1.tolist() == pytest.approx([100 * after_tax])
     assert risk.scale_shocks(s, .5, 4.0).notches == pytest.approx(1.25)
     assert risk.scale_shocks(risk.Scenario("s"), .5, 4.0).notches == 1          # never less than one notch
+
+
+def test_downgraded_holdings_are_harder_to_sell(book):
+    _, _, deriv, *_ = book
+    liab = pd.DataFrame(dict(tac=[100.0], c2=[3.0], c3a=[2.0], c4a=[.5], surrenderable=[100.0]), index=["A"])
+    hedges = deriv.iloc[:0]
+    pos = one(liquidity_tier=2)
+    calm = risk.evaluate(pos, liab, hedges, risk.Scenario("s", lapse=.1), 4.0).liquid_sources["A"]
+    hit = risk.evaluate(pos, liab, hedges, risk.Scenario("s", lapse=.1, migrate={"*": .5}, notches=2), 4.0)
+    assert calm == pytest.approx(100 * .25 * .96)
+    assert hit.liquid_sources["A"] == pytest.approx(calm * (.5 + .5 * .75 ** 2))      # half fall two notches
 
 
 def test_first_crossing():

@@ -14,12 +14,24 @@ def scaled(mapping, by, cap=1.0):
     return {k: min(cap, v * by) for k, v in mapping.items()}
 
 
+STANDARD_SCENARIOS = risk.scenarios
+
+
+def downgrades_in_liquidity_stress(market):
+    """Add the credit recession's downgrades to the liquidity stress."""
+    all_ = {s.name: s for s in STANDARD_SCENARIOS(market)}
+    both = risk.replace(all_["Liquidity stress"], migrate=all_["Credit recession"].migrate)
+    return list((all_ | {"Liquidity stress": both}).values())
+
+
 CHALLENGES = [  # label, name in risk.py, replacement value
     ("Default rates doubled", "PD", scaled(risk.PD, 2)),
     ("Loss severity up by a quarter", "LGD", scaled(risk.LGD, 1.25)),
     ("Half of today's 30-day sale capacity", "SELLABLE_30D", scaled(risk.SELLABLE_30D, .5)),
     ("Only non-Treasury sale capacity halved", "SELLABLE_30D", scaled(risk.SELLABLE_30D, .5) | {1: 1.0}),
     ("Sale haircuts doubled", "SALE_HAIRCUT", scaled(risk.SALE_HAIRCUT, 2)),
+    ("Downgrades cut sale capacity twice as much", "DOWNGRADE_SALE_CUT", .5),
+    ("Recession downgrades hit during the liquidity stress", "scenarios", downgrades_in_liquidity_stress),
     ("Whole refinancing shortfall lost", "REFI_DEFAULT", 1.0),
     ("No portfolio size factor", "SIZE_BANDS", [(float("inf"), 1.0)]),
     ("No thin-tranche CLO surcharge", "THIN_CLO_SURCHARGE", 0.0),

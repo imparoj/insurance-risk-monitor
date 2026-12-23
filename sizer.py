@@ -41,7 +41,8 @@ def sizer_data(pos, liab, deriv, market, limits):
     for s in scenarios:
         r, whole = risk.position_results(pos, s, t10), risk.evaluate(pos, liab, deriv, s, t10)
         tier = pos.liquidity_tier
-        cash = (pos.market_value + r.mv_change) * tier.map(risk.SELLABLE_30D) * (1 - tier.map(risk.SALE_HAIRCUT))
+        cash = (pos.market_value + r.mv_change) * r.saleable * \
+            tier.map(risk.SELLABLE_30D) * (1 - tier.map(risk.SALE_HAIRCUT))
         for e, out in entities.items():
             out["stress"].append(dict(
                 bonds=total(r.c1, (scale == "bond") & ~clo & ~treasury, e),
@@ -50,6 +51,7 @@ def sizer_data(pos, liab, deriv, market, limits):
                 need=float(whole.liquidity_need[e])))
         u = risk.position_results(unit, s, t10)
         shocks.append(dict(name=s.name, rate=s.rate_bp / 1e4, loss=u.loss.tolist(), c1=u.c1.tolist(),
+                           saleable=u.saleable.tolist(),
                            spread=(-100 * (u.mv_change + u.loss)).round(12).tolist()))
 
     tiers = pos.groupby("asset_class").liquidity_tier.agg(lambda t: t.mode()[0])

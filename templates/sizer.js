@@ -28,7 +28,7 @@ function measureDeal(D, deal, amount) {
     if (rbc < worstRbc) { worstRbc = rbc; worst.stressed_rbc_ratio = s.name; }
     const price = -deal.rate_duration * s.rate + deal.rate_duration ** 2 / 180 * s.rate ** 2 - deal.spread_duration * s.spread[unit];
     const left = Math.max(1 + price - s.loss[unit], 0) * amount;
-    const cash = e.cash - e.treasury_cash * sold + left * D.cash_share[D.tiers[deal.asset_class]];
+    const cash = e.cash - e.treasury_cash * sold + left * s.saleable[unit] * D.cash_share[D.tiers[deal.asset_class]];
     if (e.need > 0 && cash / e.need < worstCash) { worstCash = cash / e.need; worst.stressed_liquidity = s.name; }
   });
   v.stressed_rbc_ratio = worstRbc; v.stressed_liquidity = worstCash;

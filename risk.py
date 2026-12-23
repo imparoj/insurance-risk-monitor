@@ -31,6 +31,7 @@ LGD = {"Treasury": 0, "Public Corporate": .60, "Private Credit": .45, "CLO": .35
 CRE = ["Commercial Mortgage", "CMBS"]
 SELLABLE_30D = {1: 1.0, 2: .25, 3: .08, 4: 0.0}       # share of market value that can be sold in 30 days
 SALE_HAIRCUT = {1: .01, 2: .04, 3: .10, 4: 1.0}
+DOWNGRADE_SALE_CUT = .25                               # sale capacity lost for each notch a holding falls
 REFI_DSCR, REFI_LTV, REFI_DEFAULT = 1.25, .65, .50     # new-loan tests; share of shortfall ultimately lost
 
 
@@ -144,7 +145,8 @@ def position_results(pos, s, treasury_10y):
         return _c1_factor(pos.naic.map(lambda n: _notch_down(n, int(notches))), pos.asset_class, s)
 
     factor = (1 - share) * fallen(0) + share * ((1 - part) * fallen(whole) + part * fallen(whole + 1))
-    return pd.DataFrame({"loss": loss, "mv_change": mv_change, "c1": (pos.book_value - loss) * factor})
+    return pd.DataFrame({"loss": loss, "mv_change": mv_change, "c1": (pos.book_value - loss) * factor,
+                         "saleable": 1 - share + share * (1 - DOWNGRADE_SALE_CUT) ** s.notches})
 
 
 def _c1_factor(naic, asset_class, s):
@@ -186,7 +188,7 @@ def evaluate(pos, liab, deriv, s, treasury_10y):
     tac = liab.tac - loss
 
     tier = pos.liquidity_tier
-    cash = (pos.market_value + r.mv_change) * tier.map(SELLABLE_30D) * (1 - tier.map(SALE_HAIRCUT))
+    cash = (pos.market_value + r.mv_change) * tier.map(SELLABLE_30D) * r.saleable * (1 - tier.map(SALE_HAIRCUT))
     fx = deriv[deriv.instrument == "FX swap"].groupby("legal_entity").notional.sum()
     collateral = (fx * s.usd_fall).reindex(liab.index, fill_value=0) + \
         (deriv.groupby("legal_entity").dv01.sum() * s.rate_bp).reindex(liab.index, fill_value=0).clip(lower=0)

@@ -36,6 +36,8 @@ One assumption changed at a time. RBC and liquidity show the weakest legal entit
 | Half of today's 30-day sale capacity | 357% | 291% | 0.49x | 7 | none |
 | Only non-Treasury sale capacity halved | 357% | 291% | 0.70x | 7 | none |
 | Sale haircuts doubled | 357% | 291% | 0.95x | 6 | none |
+| Downgrades cut sale capacity twice as much | 357% | 291% | 0.98x | 5 | $150mm |
+| Recession downgrades hit during the liquidity stress | 357% | 291% | 0.95x | 6 | none |
 | Whole refinancing shortfall lost | 357% | 291% | 0.98x | 5 | $150mm |
 | No portfolio size factor | 417% | 345% | 0.98x | 5 | $150mm |
 | No thin-tranche CLO surcharge | 357% | 293% | 0.98x | 5 | $150mm |
@@ -43,7 +45,7 @@ One assumption changed at a time. RBC and liquidity show the weakest legal entit
 
 Sizes are tested in $25mm steps up to twice the request.
 
-**Main finding:** the deal size depends on how much can be sold in 30 days and at what discount, not on the credit or capital assumptions tested. Those liquidity inputs are judgement, so they are the first thing to replace with real data.
+**Main finding:** the deal size depends on how much can be sold in 30 days and at what discount, not on the credit or capital assumptions tested. Those liquidity inputs are judgement, so they are the first thing to replace with real data. It also depends on credit and cash trouble not arriving together, which the standard liquidity stress assumes.
 
 ## New CLO capital factors
 
@@ -76,7 +78,7 @@ The effect is small here because this portfolio holds mostly senior tranches. A 
 | Duration-based price moves; no cash-flow, prepayment or CLO tranche model | Weakest for large rate moves, mortgages and structured credit |
 | CLOs rated 2.C to 5.C are assumed to be thin tranches | Capital is overstated for thick tranches |
 | In the reverse stress test, the share downgraded and the notches they fall both grow with severity | Judgement, not fitted to rating history. It decides where capital fails in extreme credit shocks |
-| A downgrade does not make a holding harder to sell | Cash is overstated when credit and liquidity stress arrive together |
+| The liquidity stress scenario has no downgrades | Cash is overstated if a credit crisis and mass surrenders arrive together |
 | One default multiplier per asset class, with no correlation between names | Clustered losses are understated |
 
 ## Before real use
