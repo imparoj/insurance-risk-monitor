@@ -32,7 +32,9 @@ CRE = ["Commercial Mortgage", "CMBS"]
 SELLABLE_30D = {1: 1.0, 2: .25, 3: .08, 4: 0.0}       # share of market value that can be sold in 30 days
 SALE_HAIRCUT = {1: .01, 2: .04, 3: .10, 4: 1.0}
 DOWNGRADE_SALE_CUT = .25                               # sale capacity lost for each notch a holding falls
-FREEZE_PER_100BP = .15                                 # and for each 100bp the Baa spread widens; Treasuries still trade
+# And for each 100bp the Baa spread widens (Treasuries still trade): investment-grade trading in Q3 2008, the worst
+# quarter found, fell 16.3% on a year earlier while the spread widened 145bp. Sources are in the validation note.
+FREEZE_PER_100BP = .11
 REFI_DSCR, REFI_LTV, REFI_DEFAULT = 1.25, .65, .50     # new-loan tests; share of shortfall ultimately lost
 
 

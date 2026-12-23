@@ -36,7 +36,24 @@ One assumption changed at a time. RBC and liquidity show the weakest legal entit
 
 Sizes are tested in $25mm steps up to twice the request.
 
-**Main finding:** the deal fails on cash, not on credit or capital, and no tested assumption makes it fit. How much cash it needs depends heavily on how markets freeze, what can be sold in 30 days and at what discount. Those inputs are judgement, so they are the first thing to replace with real data.
+**Main finding:** the deal fails on cash, not on credit or capital, and no tested assumption makes it fit. How much cash it needs depends heavily on how markets freeze, what can be sold in 30 days and at what discount. Apart from the freeze, those inputs are judgement, so they are the first thing to replace with real data.
+
+## Evidence for the market freeze
+
+How much investment-grade corporate bond trading fell, against how much the Baa spread widened (quarterly or annual average):
+
+| Period | Trading volume, $bn | Change on 2007 | Baa spread | Fall per 100bp |
+|---|---|---|---|---|
+| Q2 2008 | 571, from 609 | -6.2% | +146bp | 4.2% |
+| **Q3 2008 (used)** | 429, from 513 | -16.3% | +145bp | **11.2%** |
+| Year 2008 | 2,028, from 2,227 | -9.0% | +193bp | 4.7% |
+| Year 2009 | 2,865, from 2,227 | +28.6% | +218bp | none: it rose |
+
+The model uses the worst quarter, as its market shocks use the worst point in their history. The evidence is thin: one crisis, a few observations, and volume recovered in 2009 while spreads were still wide. It also measures trading, not how much one side can sell in a rush.
+
+Selling also cost more. The Federal Reserve reports investment-grade costs rising from about 0.3% to nearly 0.9% in March 2020. The model's 4% discount on public bonds already covers that.
+
+Sources: FINRA TRACE volume as reported by MarketAxess ([Q2 2008](https://www.sec.gov/Archives/edgar/data/0001278021/000095012308008710/y64100e10vq.htm), [Q3 2008](https://www.sec.gov/Archives/edgar/data/0001278021/000095012308014074/y72252e10vq.htm), [2008](https://www.sec.gov/Archives/edgar/data/0001278021/000095012309003922/y74924e10vk.htm), [2009](https://www.sec.gov/Archives/edgar/data/0001278021/000095012310017821/y82820e10vk.htm)); [Baa spread, FRED](https://fred.stlouisfed.org/series/BAA10Y); [selling costs, Federal Reserve](https://www.federalreserve.gov/econres/notes/feds-notes/the-corporate-bond-market-crises-and-the-government-response-20201007.html).
 
 ## New CLO capital factors
 
@@ -68,7 +85,7 @@ The effect is small here because this portfolio holds mostly senior tranches. A 
 | CLOs rated 2.C to 5.C are assumed to be thin tranches | Capital is overstated for thick tranches |
 | In the reverse stress test, the share downgraded and the notches they fall both grow with severity | Judgement, not fitted to rating history. It decides where capital fails in extreme credit shocks |
 | The two crisis scenarios take two years of credit losses at once, alongside 30 days of surrenders | Cash looks somewhat tighter than it would be |
-| How fast markets freeze as spreads widen (15% less can be sold per 100bp) is judgement | Cash could be off in either direction; see the two freeze rows above |
+| The market freeze comes from trading volume, which counts buyers and sellers together | Cash is overstated if insurers all sell at once; see the evidence above |
 | One default multiplier per asset class, with no correlation between names | Clustered losses are understated |
 
 ## Before real use

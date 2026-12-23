@@ -8,7 +8,7 @@ As of November 30, 2026. Synthetic portfolio, fictional companies.
 - Lowest 30-day liquidity coverage across stress scenarios (x)
 
 **No size fits while funded from Treasuries.**
-To buy $350mm and meet its liquidity limit, Sample Life must first be able to raise about **$792mm more within 30 days**; it is already $508mm short without the deal. Options are a smaller share of illiquid assets, a committed credit line, or funding from something other than Treasuries.
+To buy $350mm and meet its liquidity limit, Sample Life must first be able to raise about **$664mm more within 30 days**; it is already $380mm short without the deal. Options are a smaller share of illiquid assets, a committed credit line, or funding from something other than Treasuries.
 
 Terms: NAIC 2.C, 285bp spread, 13.5bp expected annual loss, 40% loss-adjusted spread on the capital it adds, held at the RBC limit (before tax and expenses).
 Source of terms: keyed by hand.
@@ -25,7 +25,7 @@ Source of terms: keyed by hand.
 | Absolute asset-liability duration gap in years | max 0.5 | 0.49 | 0.45 | Warning |
 | RBC ratio today (company action level) % | min 350 | 402.53 | 399.11 | OK |
 | Lowest RBC ratio across stress scenarios % | min 275 | 333.77 | 330.03 | OK |
-| Lowest 30-day liquidity coverage across stress scenarios (x) | min 1.5 | 1.301 | 1.190 | Breach |
+| Lowest 30-day liquidity coverage across stress scenarios (x) | min 1.5 | 1.351 | 1.240 | Breach |
 
 ## Existing breaches across the group
 
@@ -33,16 +33,15 @@ Source of terms: keyed by hand.
 - **Sample Annuity**: Largest non-government issuer % of book value is 1.87 against a limit of 1.5.
 - **Sample Reinsurance**: Largest non-government issuer % of book value is 1.86 against a limit of 1.5.
 - **Sample Annuity**: Absolute asset-liability duration gap in years is 0.89 against a limit of 0.5.
-- **Sample Annuity**: Lowest 30-day liquidity coverage across stress scenarios (x) is 0.824 against a limit of 1.5.
-- **Sample Life**: Lowest 30-day liquidity coverage across stress scenarios (x) is 1.301 against a limit of 1.5.
-- **Sample Reinsurance**: Lowest 30-day liquidity coverage across stress scenarios (x) is 1.457 against a limit of 1.5.
+- **Sample Annuity**: Lowest 30-day liquidity coverage across stress scenarios (x) is 0.856 against a limit of 1.5.
+- **Sample Life**: Lowest 30-day liquidity coverage across stress scenarios (x) is 1.351 against a limit of 1.5.
 
 ## Stress view
 
-The lowest RBC ratio is 291% at Sample Reinsurance under *Credit recession*. The lowest 30-day liquidity coverage is 0.82x at Sample Annuity under *Combined crisis*.
+The lowest RBC ratio is 291% at Sample Reinsurance under *Credit recession*. The lowest 30-day liquidity coverage is 0.86x at Sample Annuity under *Combined crisis*.
 
-Reverse stress: the closest point of failure is Sample Annuity at 0.87x the *Combined crisis* shocks (26.1% surrender, dollar -4%, rates +174bp, Baa spread +131bp, defaults up to x5.3, equity -30%, downgrades of 1.0 notches), when cash no longer covers 30 days of outflows.
-Without the new deal, the closest for Sample Life, the proposed buyer, is 1.19x *Combined crisis*.
+Reverse stress: the closest point of failure is Sample Annuity at 0.89x the *Combined crisis* shocks (26.8% surrender, dollar -4%, rates +178bp, Baa spread +134bp, defaults up to x5.4, equity -31%, downgrades of 1.0 notches), when cash no longer covers 30 days of outflows.
+Without the new deal, the closest for Sample Life, the proposed buyer, is 1.23x *Combined crisis*.
 
 ## Data caveats
 

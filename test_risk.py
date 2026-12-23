@@ -296,8 +296,8 @@ def test_downgraded_holdings_are_harder_to_sell(book):
 def test_markets_freeze_as_spreads_widen():
     pos = pd.concat([one(), one(asset_class="Treasury", naic="1.A"), one(asset_class="CLO")])
     share = risk.position_results(pos, risk.Scenario("s", baa_bp=200, migrate={"CLO": 1}), 4.0).saleable
-    assert share.tolist() == pytest.approx([.7, 1, .7 * .75])                         # Treasuries still trade
-    assert risk.position_results(pos, risk.Scenario("s", baa_bp=900), 4.0).saleable.tolist() == [0, 1, 0]
+    assert share.tolist() == pytest.approx([.78, 1, .78 * .75])                         # Treasuries still trade
+    assert risk.position_results(pos, risk.Scenario("s", baa_bp=1000), 4.0).saleable.tolist() == [0, 1, 0]
 
 
 def test_first_crossing():

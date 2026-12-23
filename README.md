@@ -30,11 +30,11 @@ A working answer for investment risk teams, from messy holdings data to a commit
 
 ## The example
 
-A $350mm data center deal looks fine on capital. But if policyholders cash out during a credit recession, while bonds are getting harder to sell, the buyer runs short of cash. No size fits today: the full deal needs about **$792mm** more cash within 30 days. The [committee memo](output/memo.md) says so, with the options.
+A $350mm data center deal looks fine on capital. But if policyholders cash out during a credit recession, while bonds are getting harder to sell, the buyer runs short of cash. No size fits today: the full deal needs about **$664mm** more cash within 30 days. The [committee memo](output/memo.md) says so, with the options.
 
 Change the size, rating, spread, insurer or a backup credit line in the [live deal sizer](https://imparoj.github.io/insurance-risk-monitor/output/sizer.html). It runs in the browser on data exported by `sizer.py`, and a test checks it against the Python engine.
 
-[![Tour: in the deal sizer, $350mm fails for lack of cash, an $800mm credit line makes it fit, and a BB-rated CLO needs far more capital. Then the dashboard's stress, exposure and limit views](docs/tour.gif)](https://imparoj.github.io/insurance-risk-monitor/output/sizer.html)
+[![Tour: in the deal sizer, $350mm fails for lack of cash, a $700mm credit line makes it fit, and a BB-rated CLO needs far more capital. Then the dashboard's stress, exposure and limit views](docs/tour.gif)](https://imparoj.github.io/insurance-risk-monitor/output/sizer.html)
 
 > [!NOTE]
 > All holdings, insurers and deals are synthetic. Limits, balance sheet inputs and default assumptions are illustrative. The market data used to size shocks is real (FRED).
@@ -78,7 +78,7 @@ python report.py
 - **Stress.** Baa spread and delinquency shocks move from the latest FRED value to the post-2000 peak. Other shocks are judgement.
   Credit losses and downgrades hit capital. Bond price moves do not, because insurers hold bonds at amortised cost;
   they do reduce what can be raised in a liquidity stress. Each notch of downgrade cuts what can be sold in 30 days by a quarter.
-  Markets also freeze: for every 100bp the Baa spread widens, 15% less can be sold of anything but Treasuries.
+  Markets also freeze: for every 100bp the Baa spread widens, 11% less can be sold of anything but Treasuries, the rate seen in the third quarter of 2008.
 - **Reverse stress.** All shocks in a scenario grow together, up to 5x, until RBC falls to 100% or cash stops covering 30 days of outflows. Downgrades spread and deepen together: at 3x, three times as many holdings fall three notches. The loss horizon stays at two years.
 - **CRE refinancing.** Mortgages due within 24 months are re-underwritten at the stressed rate and value; half of any shortfall is lost.
 - **New deals.** Funded from Treasuries. A deal is blocked if it causes a breach *or worsens an existing one*.
@@ -96,7 +96,7 @@ python report.py
 - The two crisis scenarios take two years of credit losses at once, alongside 30 days of surrenders. That makes cash look somewhat tighter than it would be.
 - Holdings are duration-based, with no cash-flow, prepayment or CLO tranche models.
 - Unrated holdings are treated as NAIC 6 with certain default, so two data gaps raise stress losses until fixed.
-- The strength of the market freeze is judgement, and it moves the cash answer more than any other single assumption about credit or capital. The [validation note](output/validation.md) shows the result without it and at twice the strength.
+- The market freeze is set from trading volume in 2008. Volume is not the same as what one side can sell when everyone is selling, so the real freeze could be worse. The [validation note](output/validation.md) shows the evidence and the result at other strengths.
 - Quote checks prove a number is in the document, not that it is the right number. That is why a person approves.
 - Approval records a typed name. A real deployment needs authenticated sign-off and a tamper-proof log.
 
