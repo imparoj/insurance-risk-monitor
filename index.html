@@ -12,7 +12,8 @@ h1{font-size:clamp(26px,4.5vw,38px);line-height:1.2;margin:36px 0 8px;text-wrap:
 .actions{display:flex;flex-wrap:wrap;gap:12px;margin:24px 0 44px}
 .actions a{padding:11px 18px;border-radius:8px;border:1px solid var(--line);color:inherit;text-decoration:none;font-weight:600}
 .actions a:first-child{background:var(--accent);border-color:var(--accent);color:#fff}.actions a:hover{border-color:var(--ink)}
-a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.flow{overflow-x:auto;margin:16px 0 44px;border-radius:14px}.flow img{display:block;width:100%;min-width:760px;height:auto}#how{font-size:26px}
+a:focus-visible,.flow:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .points{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:28px;border-top:1px solid var(--line);padding-top:28px}
 h2{font-size:18px;margin:0 0 4px}.points p,footer{color:var(--muted);font-size:16px}footer{margin-top:44px;font-size:14px}
 </style>
@@ -26,6 +27,11 @@ h2{font-size:18px;margin:0 0 4px}.points p,footer{color:var(--muted);font-size:1
 <a href="https://github.com/imparoj/insurance-risk-monitor/blob/main/output/memo.md">Read the memo</a>
 <a href="https://github.com/imparoj/insurance-risk-monitor">View the code</a>
 </nav>
+<section aria-labelledby="how">
+<h2 id="how">How it works</h2>
+<p>Holdings, market history and new deals feed one risk engine. AI-drafted terms count only once a person approves.</p>
+<div class="flow" tabindex="0" role="region" aria-label="Workflow diagram, scrolls sideways on small screens"><img src="docs/workflow.svg" width="1200" height="540" alt="Holdings pass SQL controls, FRED history sizes the stress shocks, and AI-drafted deal terms need evidence checks and a person's approval. All three feed the risk engine, which produces the dashboard and memo."></div>
+</section>
 <div class="points">
 <div><h2>Find bad data</h2><p>SQL controls catch duplicates, wrong ratings, bad prices and ledger breaks, and log every one.</p></div>
 <div><h2>Stress the book</h2><p>Seven scenarios test capital and liquidity, several sized from Federal Reserve data.</p></div>
