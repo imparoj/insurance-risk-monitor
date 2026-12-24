@@ -229,6 +229,10 @@ def test_report_builds():
     html = (report.HERE / "output" / "dashboard.html").read_text()
     ET.parse(report.HERE / "output" / "hero.svg")
     assert f"**${ceil(context['result']['cash_short'])}mm**" in (report.HERE / "README.md").read_text()    # headline is current
+    readme = (report.HERE / "README.md").read_text()
+    by = {f["name"]: f for f in context["funding"]}
+    assert f"${ceil(by['Borrow for the deal\'s term']['line'])}mm line" in readme
+    assert f"lose ${-by['Sell Treasuries, no credit line']['gain']:.1f}mm a year" in readme
     assert context["breaches"] and "nan" not in html.lower().replace("nance", "").replace("finan", "")
 
 
@@ -367,3 +371,29 @@ def test_cash_calls_add_up(book):
     pos, liab, deriv, market, *_ = book
     stress = risk.measure(pos, liab, deriv, market)[1]
     assert (stress.withdrawals + stress.swap_margin + stress.fx_margin).to_numpy() == pytest.approx(stress.liquidity_need.to_numpy())
+
+
+def test_funding_comparison(book):
+    """Every option must just meet the cash limit, and the yearly gain must match arithmetic done here."""
+    pos, liab, deriv, market, limits, _ = book
+    deal = json.loads((risk.DATA / "deal.json").read_text())["fields"]
+    e, floor = deal["legal_entity"], limits.set_index("metric").limit["stressed_liquidity"]
+    by = {r["name"]: r for r in risk.compare_funding(pos, liab, deriv, market, limits, deal)}
+    assert len(by) == 5
+    first = by["Sell Treasuries"]
+    assert first["line"] == pytest.approx(risk.assess_deal(pos, liab, deriv, market, limits, deal)["cash_short"])
+    assert first["gain"] == pytest.approx(350 * (.0285 - .0030 * .45) - first["line"] * risk.LINE_FEE) and not first["blocking"]
+    # borrowing sells nothing, so the gap is the one that exists without the deal
+    today = risk.measure(pos, liab, deriv, market)[1].xs(e, level="legal_entity")
+    borrow = by["Borrow for the deal's term"]
+    assert borrow["line"] == pytest.approx((floor * today.liquidity_need - today.liquid_sources).max())
+    assert borrow["given_up"] == pytest.approx(350 * risk.BORROW_SPREAD_BP / 1e4)
+    # the swap must land exactly on the limit with no line
+    swap = by["Sell Treasuries, no credit line"]
+    after = risk.sell(risk.add_deal(pos, deal), e, "Private Credit", swap["swapped"])
+    after = risk.sell(after, e, "Treasury", -swap["swapped"])
+    assert risk.measure(after, liab, deriv, market)[0].stressed_liquidity[e] == pytest.approx(floor)
+    assert after.market_value.sum() == pytest.approx(pos.market_value.sum())
+    # an option is dropped, not crashed on, when there is too little to sell
+    few = pos[(pos.asset_class != "Public Corporate") | (pos.legal_entity != e)]
+    assert "Sell public corporate bonds" not in {r["name"] for r in risk.compare_funding(few, liab, deriv, market, limits, deal)}

@@ -68,6 +68,7 @@ def build():
     result = risk.assess_deal(pos, liab, deriv, market, limits, deal["fields"])
 
     reverse = risk.reverse_stress(pos, liab, deriv, market, limits)
+    funding = risk.compare_funding(pos, liab, deriv, market, limits, deal["fields"])
     with_deal = risk.measure(risk.add_deal(pos, deal["fields"]), liab, deriv, market)[1]
     shocked = stress.drop(index="Today", level="scenario")
     worst_rbc, worst_liq = shocked.rbc_ratio.idxmin(), shocked.liquidity_coverage.idxmin()
@@ -84,14 +85,15 @@ def build():
         exceptions=exceptions.to_dict("records"), watch=watch.to_dict("records"), watch_book=watch.book_value.sum(),
         stress=stress.reset_index().to_dict("records"), scenarios=risk.scenarios(market),
         reverse=reverse[reverse.limit_at <= risk.MAX_SCALE].to_dict("records"), reverse_total=len(reverse),
-        max_scale=risk.MAX_SCALE, market=market.to_dict("records"), deal=deal, result=result, deal_rows=result["table"].to_dict("records"),
+        max_scale=risk.MAX_SCALE, market=market.to_dict("records"), deal=deal, result=result, funding=funding, line_fee=risk.LINE_FEE, borrow_bp=risk.BORROW_SPREAD_BP,
+        deal_rows=result["table"].to_dict("records"),
         dimensions=DIMENSIONS, sizer=sizer_data(pos, liab, deriv, market, limits), ratings=list(zip(risk.BOND, RATINGS)),
         chart_data=dict(
             exposures=exposures, limits=dict(rbc=float(floor["stressed_rbc_ratio"]), coverage=float(floor["stressed_liquidity"])),
             stress=cash_flows(stress), with_deal=cash_flows(with_deal), drivers=drivers(pos, market, worst_capital),
             worst_capital=worst_capital, entities=list(liab.index), deal_entity=deal["fields"]["legal_entity"],
             worst_cash={e: shocked.liquidity_coverage.xs(e, level="legal_entity").idxmin() for e in liab.index},
-            max_scale=risk.MAX_SCALE,
+            max_scale=risk.MAX_SCALE, funding=[[f["name"], round(float(f["gain"]), 6)] for f in funding],
             reverse=[[r.scenario, r.legal_entity, *(round(x, 6) if x <= risk.MAX_SCALE else None for x in (r.limit_at, r.failure_at))]
                      for r in reverse.itertuples()]))
     out = HERE / "output"

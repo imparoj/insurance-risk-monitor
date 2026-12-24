@@ -47,6 +47,16 @@ Terms {{ "keyed by hand" if deal.origin == "manual" else "drafted by AI and appr
 </section>
 <section><h2>What the deal does to cash</h2><p class="muted">{{ deal.fields.legal_entity }}, worst scenario for cash. Buying the deal uses up Treasuries, the easiest holdings to sell.</p>
 <div class="pair"><div><h3>Before</h3><div id="cash-before"></div></div><div><h3>After</h3><div id="cash-after"></div></div></div></section>
+<section><h2>What is the cheapest way to pay for it?</h2>
+{% set fits = funding|rejectattr("blocking")|sort(attribute="gain", reverse=True)|list %}
+{% if fits %}<p>{% for f in fits if f.gain > fits[0].gain - 1 %}{{ " or " if not loop.first }}<b>{{ f.name if loop.first else f.name|lower }}</b>{% if f.line %} with a ${{ f.line|round(0, "ceil")|int }}mm credit line{% endif %} (${{ "%.1f"|format(f.gain) }}mm a year more than Treasuries earn){% endfor %}. Options within $1mm of each other are too close to separate.{% if fits[0].line %} The first line could cost up to {{ "%.1f"|format(100 * (fits[0].earned - fits[0].given_up) / fits[0].line) }}% a year before the deal stops paying.{% endif %}</p>
+{% else %}<p>No option fits within every limit.</p>{% endif %}
+<p class="muted">Kept a year, $mm: the deal's spread less expected loss, income given up and the credit line fee. Each option also closes the cash gap that exists before the deal.</p>
+<div id="funding" class="chart"></div>
+<div class="scroll"><table style="margin-top:14px"><tr><th>How it is paid for</th><th class="n">Credit line</th><th class="n">Deal earns</th><th class="n">Given up</th><th class="n">Line fee</th><th class="n">Kept a year</th><th class="n">Selling cost, once</th><th class="n">Added capital</th><th>Limits</th></tr>
+{% for f in funding %}<tr><td>{{ f.name }}{% if f.swapped %}<br><span class="muted">also swaps ${{ f.swapped|round(0, "ceil")|int }}mm of private credit into Treasuries</span>{% endif %}</td><td class="n">{{ f.line|round(0, "ceil")|int if f.line else "none" }}</td><td class="n">{{ "%.1f"|format(f.earned) }}</td><td class="n">{{ "%.1f"|format(f.given_up) }}</td><td class="n">{{ "%.1f"|format(f.fee) }}</td><td class="n"><b>{{ "%.1f"|format(f.gain) }}</b></td><td class="n">{{ "%.1f"|format(f.selling_cost) }}</td><td class="n">{{ "%.1f"|format(f.added_capital) }}</td><td>{% if f.blocking %}<span class="s Breach">Breach</span><br><span class="muted">{{ f.blocking|join("; ") }}</span>{% else %}<span class="s OK">Fits</span>{% endif %}</td></tr>
+{% endfor %}</table></div>
+<p class="muted" style="margin-top:12px">$mm, before tax. Assumes a {{ "%.2f"|format(100 * line_fee) }}% yearly fee on the line and borrowing at {{ borrow_bp }}bp over Treasuries; both are judgement. A line only helps if the banks still lend in a crisis.</p></section>
 </div>
 
 <div role="tabpanel" id="stress" aria-labelledby="tab-stress">

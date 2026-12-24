@@ -62,7 +62,8 @@ def results():
     clo = [dict(entity=e, old=old.rbc_ratio[e], new=new.rbc_ratio[e]) for e in liab.index]
     compare = [dict(naic=n, bond=100 * risk.FACTOR[n], clo=100 * risk.CLO_FACTOR[n]) for n in
                ("1.A", "1.F", "2.B", "3.B", "4.B")]
-    return dict(rows=rows, clo=clo, compare=compare, requested=deal["amount_mm"], as_of=f"{risk.AS_OF:%B %d, %Y}",
+    funding = {r["name"]: r for r in risk.compare_funding(pos, liab, deriv, market, limits, deal)}
+    return dict(funding=funding, line_fee=risk.LINE_FEE, borrow_bp=risk.BORROW_SPREAD_BP, rows=rows, clo=clo, compare=compare, requested=deal["amount_mm"], as_of=f"{risk.AS_OF:%B %d, %Y}",
                 sizes=[(e, new.size_factor[e]) for e in liab.index])
 
 

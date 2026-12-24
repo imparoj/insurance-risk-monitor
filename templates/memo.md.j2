@@ -15,7 +15,7 @@ The largest size that fits within every limit is **${{ result.max_size }}mm**, t
 {% else %}
 **No size fits while funded from Treasuries.**
 {% if result.cash_short %}
-To buy ${{ "%g"|format(deal.fields.amount_mm) }}mm and meet its liquidity limit, {{ deal.fields.legal_entity }} must first be able to raise about **${{ result.cash_short|round(0, "ceil")|int }}mm more within 30 days**{% if result.cash_short_before %}; it is already ${{ result.cash_short_before|round(0, "ceil")|int }}mm short without the deal{% endif %}. Options are a smaller share of illiquid assets, a committed credit line, or funding from something other than Treasuries.
+To buy ${{ "%g"|format(deal.fields.amount_mm) }}mm and meet its liquidity limit, {{ deal.fields.legal_entity }} must first be able to raise about **${{ result.cash_short|round(0, "ceil")|int }}mm more within 30 days**{% if result.cash_short_before %}; it is already ${{ result.cash_short_before|round(0, "ceil")|int }}mm short without the deal{% endif %}.
 {% endif %}
 {% endif %}
 {% else %}
@@ -24,6 +24,18 @@ To buy ${{ "%g"|format(deal.fields.amount_mm) }}mm and meet its liquidity limit,
 
 Terms: NAIC {{ deal.fields.naic }}, {{ "%g"|format(deal.fields.spread_bp) }}bp spread, {{ "%.1f"|format(result.expected_loss_bp) }}bp expected annual loss, {{ "%.0f"|format(result.spread_on_capital_pct) }}% loss-adjusted spread on the capital it adds, held at the RBC limit (before tax and expenses).
 Source of terms: {{ "keyed by hand" if deal.origin == "manual" else "drafted by AI, approved by " ~ deal.approval.by }}.
+
+## Ways to pay for it
+
+Each option is brought up to the liquidity limit, including the shortfall that exists before the deal. $mm, before tax.
+
+| How it is paid for | Credit line needed | Kept a year | One-off selling cost | Added capital | Limits |
+|---|---|---|---|---|---|
+{% for f in funding %}
+| {{ f.name }}{% if f.swapped %} (swaps ${{ f.swapped|round(0, "ceil")|int }}mm of private credit into Treasuries){% endif %} | {{ f.line|round(0, "ceil")|int if f.line else "none" }} | {{ "%.1f"|format(f.gain) }} | {{ "%.1f"|format(f.selling_cost) }} | {{ "%.1f"|format(f.added_capital) }} | {{ "Breach: " ~ f.blocking|join("; ") if f.blocking else "Fits" }} |
+{% endfor %}
+
+*Kept a year* is the deal's spread over Treasuries less expected loss, income given up, and a {{ "%.2f"|format(100 * line_fee) }}% fee on the credit line. Borrowing is assumed to cost {{ borrow_bp }}bp over Treasuries. Both are judgement. Options within about $1mm of each other are too close to separate.
 
 ## Effect on {{ deal.fields.legal_entity }}
 

@@ -15,6 +15,7 @@ Monitoring limits, comparing stress scenarios and sizing a new investment before
 | Second calculation of required capital, written separately | Agrees for every legal entity. Runs with the tests. |
 | Stress, refinancing and migration losses | Agree with hand calculations. Run with the tests. |
 | Reverse stress test | Re-running each breaking point gives a ratio within 1% of the failure line. Runs with the tests. |
+| Funding comparison | Credit line sizes and yearly gains agree with separate arithmetic; the no-line option lands exactly on the cash limit. Runs with the tests. |
 | Data controls | All seven planted errors are found. |
 | AI term sheet intake | Evidence checks and approval tested with a stand-in. **Accuracy on live documents has not been measured.** |
 
@@ -67,6 +68,19 @@ Selling also cost more. The Federal Reserve reports investment-grade costs risin
 
 Sources: FINRA TRACE volume as reported by MarketAxess ([Q2 2008](https://www.sec.gov/Archives/edgar/data/0001278021/000095012308008710/y64100e10vq.htm), [Q3 2008](https://www.sec.gov/Archives/edgar/data/0001278021/000095012308014074/y72252e10vq.htm), [2008](https://www.sec.gov/Archives/edgar/data/0001278021/000095012309003922/y74924e10vk.htm), [2009](https://www.sec.gov/Archives/edgar/data/0001278021/000095012310017821/y82820e10vk.htm)); [Baa spread, FRED](https://fred.stlouisfed.org/series/BAA10Y); [selling costs, Federal Reserve](https://www.federalreserve.gov/econres/notes/feds-notes/the-corporate-bond-market-crises-and-the-government-response-20201007.html).
 
+## Assumptions behind the funding comparison
+
+| Assumption | Value | Basis |
+|---|---|---|
+| Yearly fee on an undrawn credit line | 0.45% | Judgement. A web search reported 0.20% to 0.45% in [F&G's 2025 annual report](https://www.sec.gov/Archives/edgar/data/1934850/000193485026000026/fg-20251231.htm); not confirmed in the filing itself |
+| Borrowing cost over Treasuries | 40bp | Judgement. A search reported FHLBank Boston's two-year advances about 8bp over Treasuries in May 2026; longer terms and collateral cost more |
+| Cost of selling public corporate bonds | 0.3% | [Federal Reserve](https://www.federalreserve.gov/econres/notes/feds-notes/the-corporate-bond-market-crises-and-the-government-response-20201007.html), average cost in calm markets |
+| Cost of selling private credit | 6% | Judgement. Reported sales range from 89% to 99% of value |
+
+**What holds up:** paying for the deal without a credit line loses $13.5mm a year, before any selling cost. Selling Treasuries with a line pays unless the fee passes 1.4% a year.
+
+**What does not:** selling Treasuries and borrowing are nearly equal. Borrowing becomes cheaper once the line fee passes 0.49%, because it needs a smaller line.
+
 ## New CLO capital factors
 
 The NAIC adopted separate CLO factors in 2026. They are lower than bond factors for the safest tranches and far higher below investment grade.
@@ -100,6 +114,8 @@ The effect is small here because this portfolio holds mostly senior tranches. A 
 | In the reverse stress test, the share downgraded and the notches they fall both grow with severity | Judgement, not fitted to rating history. It decides where capital fails in extreme credit shocks |
 | The two crisis scenarios take two years of credit losses at once, alongside 30 days of surrenders | Cash looks somewhat tighter than it would be |
 | The market freeze comes from trading volume, which counts buyers and sellers together | Cash is overstated if insurers all sell at once; see the evidence above |
+| A credit line counts as cash in full | Banks may pull back or a downgrade may close the line, just when it is needed |
+| Funding comparison ignores tax, the capital effect of selling below book value, and mortgages pledged against borrowing | Selling private credit and borrowing both look somewhat better than they are |
 | One default multiplier per asset class, with no correlation between names | Clustered losses are understated |
 
 ## Before real use

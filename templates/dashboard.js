@@ -36,6 +36,15 @@ function cashFlow(el, r, full = 0) {       // full: a shared scale, so two chart
     + (left < 0 ? ', and out of cash' : '')), flow);
 }
 
+function drawFunding() {
+  const v = D.funding.map(f => f[1]), low = Math.min(0, ...v), span = Math.max(0, ...v) - low || 1, x = n => 100 * (n - low) / span + '%';
+  $('funding').replaceChildren(...D.funding.map(([name, gain]) => {
+    const [row, track] = barRow(name, gain.toFixed(1), `${name}: $${gain.toFixed(1)}mm a year`), bar = make('div', 'bar' + (gain < 0 ? ' loss' : '')), zero = make('div', 'zero');
+    bar.style.position = 'absolute'; bar.style.left = x(Math.min(0, gain)); bar.style.width = 100 * Math.abs(gain) / span + '%'; zero.style.left = x(0);
+    track.append(zero, bar); return row;
+  }));
+}
+
 let picked = [D.worst_cash[D.deal_entity], D.deal_entity, 'coverage'];
 function drawStress() {
   const stress = $('with-deal').checked ? D.with_deal : D.stress, head = make('thead'), top = make('tr'), names = make('tr'), body = make('tbody');
@@ -113,7 +122,7 @@ cashFlow($('headline'), D.with_deal[worstAfter][D.deal_entity]);
 const before = D.stress[worst][D.deal_entity], after = D.with_deal[worstAfter][D.deal_entity], full = Math.max(before.sources, after.sources);
 cashFlow($('cash-before'), before, full); cashFlow($('cash-after'), after, full);
 $('with-deal').onchange = drawStress; $('reverse-entity').onchange = drawReverse; $('entity').onchange = $('dim').onchange = drawExposure;
-drawStress(); drawReverse(); drawExposure(); show(location.hash.slice(1));
+drawFunding(); drawStress(); drawReverse(); drawExposure(); show(location.hash.slice(1));
 
 if (LIVE) {
   const form = $('what-if-form'), inputs = [...form.querySelectorAll('[type=range]')], pct = v => Math.round(100 * v) + '%', signed = v => (v > 0 ? '+' : '') + v + 'bp';

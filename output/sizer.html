@@ -67,7 +67,7 @@ button{font:inherit;color:inherit;background:none;border:1px solid var(--line);b
 <div id="meters"></div>
 </section>
 </div>
-<p class="muted" style="margin-top:20px">Extra cash needed is what the insurer must be able to raise within 30 days, on top of today, to meet its liquidity limit after the deal. A committed, undrawn credit line counts as cash; its cost is not modelled. Added capital is the increase in required capital. Spread on capital is after expected loss, before tax and expenses, with capital held at the RBC limit. Sizes are tested in $25mm steps. The answer depends heavily on liquidity assumptions; see the <a href="https://github.com/imparoj/insurance-risk-monitor/blob/main/output/validation.md">validation note</a>.</p>
+<p class="muted" style="margin-top:20px">Extra cash needed is what the insurer must be able to raise within 30 days, on top of today, to meet its liquidity limit after the deal. A committed, undrawn credit line counts as cash; the <a href="dashboard.html#deal">dashboard</a> compares its cost with other ways to pay for the example deal. Added capital is the increase in required capital. Spread on capital is after expected loss, before tax and expenses, with capital held at the RBC limit. Sizes are tested in $25mm steps. The answer depends heavily on liquidity assumptions; see the <a href="https://github.com/imparoj/insurance-risk-monitor/blob/main/output/validation.md">validation note</a>.</p>
 </main>
 <script>
 // Adds one deal, funded from Treasuries, to totals exported by sizer.py. Mirrors add_deal and assess_deal in risk.py.

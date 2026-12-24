@@ -35,6 +35,9 @@ DOWNGRADE_SALE_CUT = .25                               # sale capacity lost for 
 # And for each 100bp the Baa spread widens (Treasuries still trade): investment-grade trading in Q3 2008, the worst
 # quarter found, fell 16.3% on a year earlier while the spread widened 145bp. Sources are in the validation note.
 FREEZE_PER_100BP = .11
+LINE_FEE = .0045                                       # a year, on an undrawn credit line; judgement, see the validation note
+BORROW_SPREAD_BP = 40                                  # term borrowing over Treasuries, e.g. a Federal Home Loan Bank
+SELLING_COST = {"Treasury": 0, "Public Corporate": .003, "Private Credit": .06}      # one-off, in today's market
 REFI_DSCR, REFI_LTV, REFI_DEFAULT = 1.25, .65, .50     # new-loan tests; share of shortfall ultimately lost
 
 
@@ -341,15 +344,25 @@ def watchlist(pos):
     return out[out.signals >= 2].sort_values(["signals", "book_value"], ascending=False)
 
 
-def add_deal(pos, deal, amount=None):
-    """Portfolio after buying the deal, funded by selling the entity's Treasuries pro rata at market value."""
-    amount = deal["amount_mm"] if amount is None else amount
-    funding = (pos.legal_entity == deal["legal_entity"]) & (pos.asset_class == "Treasury")
-    available = pos.loc[funding, "market_value"].sum()
+def _performing(pos, entity, asset_class):
+    return (pos.legal_entity == entity) & (pos.asset_class == asset_class) & (pos.naic != "6")
+
+
+def sell(pos, entity, asset_class, amount):
+    """Portfolio after selling this much (at market value) of one asset class pro rata. A negative amount buys."""
+    chosen = _performing(pos, entity, asset_class)
+    available = pos.loc[chosen, "market_value"].sum()
     if amount > available:
-        raise ValueError(f"{amount}mm exceeds the {available:.0f}mm of Treasuries available to fund it")
+        raise ValueError(f"{amount}mm exceeds the {available:.0f}mm of {asset_class} available to fund it")
     out = pos.copy()
-    out.loc[funding, ["book_value", "market_value"]] *= 1 - amount / available
+    out.loc[chosen, ["book_value", "market_value"]] *= 1 - amount / available
+    return out
+
+
+def add_deal(pos, deal, amount=None, source="Treasury"):
+    """Portfolio after buying the deal, paid for by selling the source asset class, or by borrowing if it is None."""
+    amount = deal["amount_mm"] if amount is None else amount
+    out = pos if source is None else sell(pos, deal["legal_entity"], source, amount)
     peers = pos[pos.asset_class == deal["asset_class"]]
     row = dict(position_id="NEW DEAL", legal_entity=deal["legal_entity"], asset_class=deal["asset_class"],
                issuer=deal["issuer"], sector=deal["sector"], geography="US", currency="USD", naic=deal["naic"],
@@ -395,3 +408,63 @@ def assess_deal(pos, liab, deriv, market, limits, deal, step=25):
                 cash_short=cash_short[deal["amount_mm"]], expected_loss_bp=el_bp,
                 spread_on_capital_pct=(deal["spread_bp"] - el_bp) / 100 * deal["amount_mm"] / added_capital,
                 blocking=table[blocking(after)].description.tolist())
+
+
+def compare_funding(pos, liab, deriv, market, limits, deal):
+    """Ways to pay for the deal, each brought up to the liquidity limit, with what it earns a year over Treasuries.
+
+    Four of them close the cash gap with a credit line; the last sells private credit for Treasuries instead."""
+    entity, amount = deal["legal_entity"], deal["amount_mm"]
+    floor = limits.set_index("metric").limit
+
+    def state(book, liab):
+        m, stress = measure(book, liab, deriv, market)
+        own = stress.xs(entity, level="legal_entity")
+        return (check_limits(m.loc[[entity]], limits).set_index("metric"), own.required_capital["Today"],
+                floor["stressed_liquidity"] * own.liquidity_need - own.liquid_sources)      # by scenario; above 0 is short
+
+    def net_spread(asset_class):
+        """Average spread less expected loss, as a fraction."""
+        held = pos[_performing(pos, entity, asset_class)]
+        net = held.spread_bp / 1e4 - held.naic.map(PD) * held.asset_class.map(LGD)
+        return (net * held.market_value).sum() / held.market_value.sum()
+
+    before, capital_before, _ = state(pos, liab)
+    earned = amount * (deal["spread_bp"] / 1e4 - PD[deal["naic"]] * LGD[deal["asset_class"]])
+    borrowed = liab.copy()                                 # matched to the deal's duration, so no surrender or rate gap
+    reserves = liab.reserves[entity] + amount
+    borrowed["liability_duration"] = borrowed.liability_duration.astype(float)
+    borrowed.loc[entity, "liability_duration"] = (
+        liab.reserves[entity] * liab.liability_duration[entity] + amount * deal["rate_duration"]) / reserves
+    borrowed.loc[entity, "reserves"] = reserves
+
+    rows = []
+    for name, source in [("Sell Treasuries", "Treasury"), ("Sell public corporate bonds", "Public Corporate"),
+                         ("Sell private credit", "Private Credit"), ("Borrow for the deal's term", None),
+                         ("Sell Treasuries, no credit line", "Treasury")]:
+        try:
+            book = add_deal(pos, deal, source=source)
+        except ValueError:                                 # not enough of that asset class to sell
+            continue
+        funded, swapped = borrowed if source is None else liab, 0.0
+        short = state(book, funded)[2]
+        line = max(0.0, float(short.max()))
+        given_up = amount * (BORROW_SPREAD_BP / 1e4 if source is None else net_spread(source))
+        if name.endswith("no credit line"):
+            # Cash is linear in the amount swapped, so one trial of $1mm gives the size that closes every scenario's gap.
+            def swap(size):
+                return sell(sell(book, entity, "Private Credit", size), entity, "Treasury", -size)
+            gained = short - state(swap(1), funded)[2]
+            swapped, line = float((short.clip(lower=0) / gained).max()), 0.0
+            if swapped > pos[_performing(pos, entity, "Private Credit")].market_value.sum():
+                continue
+            book, given_up = swap(swapped), given_up + swapped * net_spread("Private Credit")
+        with_line = funded.assign(credit_line=funded.get("credit_line", 0) + pd.Series(line, [entity]).reindex(liab.index, fill_value=0))
+        after, capital, _ = state(book, with_line)
+        blocked = (after.used > 1 + 1e-9) & (after.used > before.used + 1e-9)
+        rows.append(dict(
+            name=name, line=line, swapped=swapped, earned=earned, given_up=given_up, fee=line * LINE_FEE,
+            gain=earned - given_up - line * LINE_FEE,
+            selling_cost=(0 if source is None else amount * SELLING_COST[source]) + swapped * SELLING_COST["Private Credit"],
+            added_capital=(capital - capital_before) * floor["rbc_ratio"] / 100, blocking=after[blocked].description.tolist()))
+    return rows

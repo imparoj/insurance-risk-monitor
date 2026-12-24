@@ -10,10 +10,11 @@ h3{font-size:15px;margin:0}section .controls{margin:12px 0}#what-if-table{min-wi
 .heat button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:-2px}.heat .none{color:var(--muted);text-align:center}
 .cell{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left;text-decoration:underline dotted var(--muted);text-underline-offset:3px}
 .flow{font-size:14px;margin-top:10px}.flow .row{grid-template-columns:170px 1fr 74px}.flow .bar{position:absolute;border-radius:3px;min-width:2px}.flow .out{background:var(--muted)}.flow .bad{background:var(--critical)}
-.flow .want{background:none;border:1.5px dashed var(--muted)}.flow .zero{position:absolute;top:-6px;bottom:-6px;border-left:1px solid var(--muted)}
+.flow .want{background:none;border:1.5px dashed var(--muted)}.zero{position:absolute;top:-6px;bottom:-6px;border-left:1px solid var(--muted)}
 .answer{font-size:17px;font-weight:600;margin:0}.answer.no::before{content:"\25A0  ";color:var(--critical)}
 .dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--critical);border:2px solid var(--critical)}.dot.open{background:var(--surface);border-color:var(--series)}
 .track .dot{position:absolute;top:50%;transform:translate(-50%,-50%)}.dash{display:inline-block;height:14px;border-left:1.5px dashed var(--muted)}
+.track .loss{background:var(--critical);border-radius:4px 0 0 4px}#funding .row{grid-template-columns:200px 1fr 64px}
 .link{position:absolute;top:50%;height:2px;margin-top:-1px;background:var(--line)}#reverse .row{grid-template-columns:170px 1fr 120px}
 .what-if{display:grid;grid-template-columns:320px minmax(0,1fr);gap:20px;align-items:start}@media(max-width:860px){.what-if{grid-template-columns:minmax(0,1fr);gap:0}}
 .what-if form label{display:block;font-size:14px;color:var(--muted);margin-top:14px}.what-if form label:first-of-type{margin-top:0}.what-if form select{width:100%;color:var(--ink);margin-top:4px}
@@ -21,5 +22,5 @@ h3{font-size:15px;margin:0}section .controls{margin:12px 0}#what-if-table{min-wi
 .error{color:var(--critical);margin:8px 0 0}.error:empty{display:none}
 dialog{width:min(640px,calc(100vw - 32px));color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:20px}dialog::backdrop{background:#0008}
 dialog .row{grid-template-columns:minmax(0,1.4fr) 1fr 74px}dialog form button{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:6px;padding:7px 14px;margin-top:14px;cursor:pointer}
-@media(max-width:560px){.flow .row,#reverse .row{grid-template-columns:112px 1fr 66px;font-size:13px}}
+@media(max-width:560px){.flow .row,#reverse .row,#funding .row{grid-template-columns:112px 1fr 66px;font-size:13px}}
 @media print{.tabs{display:none}[role=tabpanel]{display:block!important}}

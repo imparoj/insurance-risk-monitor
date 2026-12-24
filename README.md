@@ -18,6 +18,7 @@ A working answer for investment risk teams, from messy holdings data to a commit
 | The problem | What this does about it | Where |
 |---|---|---|
 | Exposures sit in separate systems and don't tie to the ledger | One controlled view by entity, asset class, rating, sector, geography and liquidity tier, with every break logged | `controls.sql`, `report.py` |
+| The cheapest way to fund a deal is argued, not measured | Five ways to pay, each brought up to the cash limit and ranked by what the insurer keeps a year | `risk.py`: `compare_funding` |
 | A deal looks good alone but strains the enterprise | Capital, liquidity, duration and concentration before and after, plus the largest size that fits | `risk.py`: `assess_deal`, `output/sizer.html` |
 | Stress tests are slow to rebuild and hard to defend | Nine repeatable scenarios with stated assumptions, several sized from FRED history | `risk.py`: `scenarios` |
 | "What if you're wrong about that number?" takes days to answer | Run locally, sliders for withdrawals, rates, spreads, defaults and a credit line rerun the real model in moments | `app.py` |
@@ -32,6 +33,8 @@ A working answer for investment risk teams, from messy holdings data to a commit
 ## The example
 
 A $350mm data center deal looks fine on capital. But if policyholders cash out during a credit recession, while bonds are getting harder to sell, the buyer runs short of cash. No size fits today: the full deal needs about **$664mm** more cash within 30 days. The [committee memo](output/memo.md) says so, with the options.
+
+The dashboard also [compares ways to pay for it](https://imparoj.github.io/insurance-risk-monitor/output/dashboard.html#deal). Selling Treasuries with a $664mm credit line, or borrowing with a $380mm line, keeps about $6.5mm a year. Holding more Treasuries instead of a credit line would lose $13.5mm a year.
 
 Change the size, rating, spread, insurer or a backup credit line in the [live deal sizer](https://imparoj.github.io/insurance-risk-monitor/output/sizer.html). It runs in the browser on data exported by `sizer.py`, and a test checks it against the Python engine.
 
@@ -85,7 +88,8 @@ python report.py
   Markets also freeze: for every 100bp the Baa spread widens, 11% less can be sold of anything but Treasuries, the rate seen in the third quarter of 2008.
 - **Reverse stress.** All shocks in a scenario grow together, up to 5x, until RBC falls to 100% or cash stops covering 30 days of outflows. Downgrades spread and deepen together: at 3x, three times as many holdings fall three notches. The loss horizon stays at two years.
 - **CRE refinancing.** Mortgages due within 24 months are re-underwritten at the stressed rate and value; half of any shortfall is lost.
-- **New deals.** Funded from Treasuries. A deal is blocked if it causes a breach *or worsens an existing one*.
+- **New deals.** Funded from Treasuries unless stated. A deal is blocked if it causes a breach *or worsens an existing one*.
+- **Funding comparison.** Five ways to pay, each brought up to the cash limit, ranked by the deal's spread less expected loss, income given up and the credit line fee.
 - **AI intake.** Each field needs a verbatim quote. Code checks that the quote is in the document and the number is in the quote.
   A person approves; editing afterwards voids the approval. Every step goes to `data/audit_log.jsonl`.
 
@@ -101,6 +105,7 @@ python report.py
 - Holdings are duration-based, with no cash-flow, prepayment or CLO tranche models.
 - Unrated holdings are treated as NAIC 6 with certain default, so two data gaps raise stress losses until fixed.
 - The market freeze is set from trading volume in 2008. Volume is not the same as what one side can sell when everyone is selling, so the real freeze could be worse. The [validation note](output/validation.md) shows the evidence and the result at other strengths.
+- The credit line fee, the borrowing cost and the discount on private credit sales are judgement. The [validation note](output/validation.md) shows where the answer changes.
 - Quote checks prove a number is in the document, not that it is the right number. That is why a person approves.
 - Approval records a typed name. A real deployment needs authenticated sign-off and a tamper-proof log.
 

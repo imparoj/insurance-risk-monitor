@@ -8,10 +8,24 @@ As of November 30, 2026. Synthetic portfolio, fictional companies.
 - Lowest 30-day liquidity coverage across stress scenarios (x)
 
 **No size fits while funded from Treasuries.**
-To buy $350mm and meet its liquidity limit, Sample Life must first be able to raise about **$664mm more within 30 days**; it is already $380mm short without the deal. Options are a smaller share of illiquid assets, a committed credit line, or funding from something other than Treasuries.
+To buy $350mm and meet its liquidity limit, Sample Life must first be able to raise about **$664mm more within 30 days**; it is already $380mm short without the deal.
 
 Terms: NAIC 2.C, 285bp spread, 13.5bp expected annual loss, 40% loss-adjusted spread on the capital it adds, held at the RBC limit (before tax and expenses).
 Source of terms: keyed by hand.
+
+## Ways to pay for it
+
+Each option is brought up to the liquidity limit, including the shortfall that exists before the deal. $mm, before tax.
+
+| How it is paid for | Credit line needed | Kept a year | One-off selling cost | Added capital | Limits |
+|---|---|---|---|---|---|
+| Sell Treasuries | 664 | 6.5 | 0.0 | 23.5 | Fits |
+| Sell public corporate bonds | 429 | 3.4 | 1.1 | 8.3 | Fits |
+| Sell private credit | 380 | -2.0 | 21.0 | -4.5 | Breach: Absolute asset-liability duration gap in years |
+| Borrow for the deal's term | 380 | 6.4 | 0.0 | 23.5 | Fits |
+| Sell Treasuries, no credit line (swaps $818mm of private credit into Treasuries) | none | -13.5 | 49.0 | -41.2 | Breach: Absolute asset-liability duration gap in years |
+
+*Kept a year* is the deal's spread over Treasuries less expected loss, income given up, and a 0.45% fee on the credit line. Borrowing is assumed to cost 40bp over Treasuries. Both are judgement. Options within about $1mm of each other are too close to separate.
 
 ## Effect on Sample Life
 
