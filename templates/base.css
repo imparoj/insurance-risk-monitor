@@ -1,17 +1,16 @@
-:root{color-scheme:light;--page:#f6f6f5;--surface:#fff;--ink:#191919;--muted:#666;--line:#e2e2e0;--series:#257de0;--critical:#dc3c3d;--warning:#fbb315;--good:#0aac23}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--page:#111;--surface:#191919;--ink:#efefef;--muted:#9c9c9c;--line:#333;--series:#338ced}}
-*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
-main{max-width:1120px;margin:auto;padding:32px 20px}h1{font-size:26px;margin:0}h2{font-size:18px;margin:0 0 4px}
-a{color:var(--series)}p{margin:0 0 12px;max-width:75ch}.muted{color:var(--muted);font-size:13px}
-section{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:20px;margin-top:20px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px}.tiles b{display:block;font-size:26px;font-weight:600}
-.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px}
-.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:640px;font-size:14px}th,td{text-align:left;padding:7px 12px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
-th{color:var(--muted);font-weight:500}.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.s{white-space:nowrap}.s::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--good)}
-.s.Breach{font-weight:600}.s.Breach::before{background:var(--critical);border-radius:1px}.s.Warning::before{background:var(--warning)}
-select{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
-.controls{display:flex;gap:16px;flex-wrap:wrap;margin-top:20px}
-.chart{position:relative;margin-top:12px}.row{display:grid;grid-template-columns:150px 1fr 64px;gap:10px;align-items:center;min-height:30px;font-size:14px}
-.row:hover,.row:focus-visible{background:var(--page)}.track{position:relative;height:18px}.bar{height:18px;background:var(--series);border-radius:0 4px 4px 0}
-.limit{position:absolute;top:-6px;bottom:-6px;border-left:1.5px dashed var(--muted)}
+@font-face{font-family:"Schibsted Grotesk";src:url(../docs/schibsted-grotesk.woff2) format("woff2");font-weight:400 900;font-display:swap}
+:root{color-scheme:light;--page:#e7e4df;--surface:#f7f5f2;--ink:#161412;--muted:#5a554e;--line:#c3beb5;--series:#3f6079;--critical:#b32d15;--warning:#7a5200;--mast:#161412;--mast-ink:#f4f1ec;--mast-muted:#b0a99f}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--page:#171513;--surface:#211e1b;--ink:#efebe5;--muted:#aba49a;--line:#423d37;--series:#84a9c4;--critical:#f0694c;--warning:#dfae52;--mast:#0a0908}}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",Helvetica,Arial,sans-serif}
+.mast,main{padding-inline:max(16px,calc(50vw - 600px))}main{padding-block:0 64px}
+.mast{background:var(--mast);color:var(--mast-muted);display:flex;flex-wrap:wrap;gap:4px 28px;align-items:baseline;padding-block:16px;font-size:14px}
+.mast b{color:var(--mast-ink);font-size:17px;margin-right:auto}.mast a{color:var(--mast-ink)}
+h1{font-size:clamp(30px,4.4vw,50px);line-height:1.05;letter-spacing:-.02em;margin:40px 0 14px;max-width:26ch;text-wrap:balance}h2{font-size:23px;line-height:1.2;letter-spacing:-.01em;margin:0 0 6px}
+a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}a:hover{text-decoration-thickness:2px}p{margin:0 0 12px;max-width:68ch}.muted{color:var(--muted);font-size:14px}
+:focus-visible{outline:2px solid var(--series);outline-offset:2px}
+section{border-top:2px solid var(--ink);padding:16px 0 0;margin-top:44px}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px 48px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:640px;font-size:15px}th,td{text-align:left;padding:8px 14px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:500;font-size:14px}.n{text-align:right;white-space:nowrap}
+.s{white-space:nowrap}.s.Breach{color:var(--critical);font-weight:700}.s.Breach::before{content:"\25A0  "}.s.Warning{color:var(--warning);font-weight:600}
+select{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--muted);border-radius:0;padding:6px 8px}

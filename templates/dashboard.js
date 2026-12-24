@@ -98,7 +98,7 @@ $('limits').onclick = event => {
   const cell = event.target.closest('button'); if (!cell) return;
   const { metric, entity } = cell.dataset;
   if (metric === 'stressed_liquidity') { picked = [D.worst_cash[entity], entity, 'coverage']; $('with-deal').checked = false; drawStress(); show('stress', true); $('flow-title').scrollIntoView({ block: 'center' }); return; }
-  $('drill-title').textContent = `${entity}: ${cell.closest('tr').cells[0].textContent}`;
+  $('drill-title').textContent = `${entity}: ${cell.closest('tr').cells[0].firstChild.textContent}`;
   $('drill-note').textContent = NOTES[metric] || (metric === 'stressed_rbc_ratio' ? `Holdings losing the most in its worst scenario for capital (${D.worst_capital[entity].toLowerCase()}), $mm.` : 'Largest holdings counted, book value in $mm.');
   bars($('drill-rows'), D.drivers[metric][entity], v => v.toLocaleString(), (k, v) => `${k}: ${v.toLocaleString()}`);
   $('drill').showModal();
@@ -108,17 +108,18 @@ const tabs = [...document.querySelectorAll('[role=tab]')], panels = tabs.map(t =
 function show(id, record) {
   const i = Math.max(0, panels.findIndex(p => p.id === id));
   tabs.forEach((t, j) => { t.setAttribute('aria-selected', i === j); t.tabIndex = i === j ? 0 : -1; panels[j].style.display = i === j ? '' : 'none'; });
-  if (record) { history.pushState(null, '', '#' + panels[i].id); scrollTo(0, 0); }
+  if (record) { try { history.pushState(null, '', '#' + panels[i].id); } catch { /* embedded previews forbid it */ } scrollTo(0, 0); }
 }
 tabs.forEach((t, i) => {
   t.onclick = () => show(panels[i].id, true);
   t.onkeydown = e => { const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (step) { const next = tabs[(i + step + tabs.length) % tabs.length]; next.focus(); next.click(); } };
 });
+$('drill-close').onclick = () => $('drill').close();
+document.querySelectorAll('.todo a, a[href="#overview"]').forEach(a => a.onclick = e => { e.preventDefault(); show(a.hash.slice(1), true); });
 onpopstate = () => show(location.hash.slice(1));
 
 const worst = D.worst_cash[D.deal_entity];
 const worstAfter = Object.entries(D.with_deal).filter(([, by]) => by[D.deal_entity].need).sort((a, b) => a[1][D.deal_entity].coverage - b[1][D.deal_entity].coverage)[0][0];
-cashFlow($('headline'), D.with_deal[worstAfter][D.deal_entity]);
 const before = D.stress[worst][D.deal_entity], after = D.with_deal[worstAfter][D.deal_entity], full = Math.max(before.sources, after.sources);
 cashFlow($('cash-before'), before, full); cashFlow($('cash-after'), after, full);
 $('with-deal').onchange = drawStress; $('reverse-entity').onchange = drawReverse; $('entity').onchange = $('dim').onchange = drawExposure;

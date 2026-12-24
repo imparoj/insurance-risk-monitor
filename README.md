@@ -38,7 +38,7 @@ The dashboard also [compares ways to pay for it](https://imparoj.github.io/insur
 
 Change the size, rating, spread, insurer or a backup credit line in the [live deal sizer](https://imparoj.github.io/insurance-risk-monitor/output/sizer.html). It runs in the browser on data exported by `sizer.py`, and a test checks it against the Python engine.
 
-[![Tour: in the deal sizer, $350mm fails for lack of cash, a $700mm credit line makes it fit, and a BB-rated CLO needs far more capital. Then the dashboard: the cash shortfall, five ways to pay for the deal, every scenario against its limits, and what it would take to fail](docs/tour.gif)](https://imparoj.github.io/insurance-risk-monitor/output/sizer.html)
+[![Tour: in the deal sizer, $350mm fails for lack of cash, a $700mm credit line makes it fit, and a BB-rated CLO needs far more capital. Then the dashboard: every limit for three insurers and what needs a decision, five ways to pay for the deal, every scenario against its limits, and what it would take to fail](docs/tour.gif)](https://imparoj.github.io/insurance-risk-monitor/output/sizer.html)
 
 > [!NOTE]
 > All holdings, insurers and deals are synthetic. Limits, balance sheet inputs and default assumptions are illustrative. The market data used to size shocks is real (FRED).

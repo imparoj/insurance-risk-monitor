@@ -1,5 +1,5 @@
 {% set x0, scale = 790, 280 / 400 %}
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" role="img" aria-labelledby="t d" font-family="system-ui,-apple-system,Segoe UI,sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" role="img" aria-labelledby="t d" font-family="Schibsted Grotesk,Helvetica Neue,system-ui,-apple-system,Segoe UI,sans-serif">
 <title id="t">Insurance investment risk monitor</title>
 <desc id="d">${{ "%.0f"|format(book / 1000) }}bn synthetic general account. {{ breaches|length }} of {{ checks|length }} limits breached. Lowest stressed RBC ratio {{ "%.0f"|format(worst_rbc) }}%. New deal: ${{ "%g"|format(deal.fields.amount_mm) }}mm requested, {{ "$%dmm fits"|format(result.max_size) if result.max_size else "no size fits within limits" }}.</desc>
 <style>
@@ -8,26 +8,26 @@
 @keyframes grow{from{transform:scaleX(0)}}@keyframes in{from{opacity:0;transform:translateY(10px)}}
 @media(prefers-reduced-motion:reduce){.bar,.in{animation:none}}
 </style>
-<rect width="1200" height="440" rx="16" fill="#101418"/>
-<g class="in"><text x="48" y="88" font-size="40" font-weight="700" fill="#efefef">Insurance investment</text>
-<text x="48" y="134" font-size="40" font-weight="700" fill="#efefef">risk monitor</text>
-<text x="48" y="172" font-size="18" fill="#a6adb4">Capital, liquidity, stress and new-deal decisions</text>
-<text x="48" y="197" font-size="18" fill="#a6adb4">for a life insurer's general account</text></g>
+<rect width="1200" height="440" fill="#161412"/>
+<g class="in"><text x="48" y="88" font-size="40" font-weight="700" fill="#f4f1ec">Insurance investment</text>
+<text x="48" y="134" font-size="40" font-weight="700" fill="#f4f1ec">risk monitor</text>
+<text x="48" y="172" font-size="18" fill="#b0a99f">Capital, liquidity, stress and new-deal decisions</text>
+<text x="48" y="197" font-size="18" fill="#b0a99f">for a life insurer's general account</text></g>
 {% for value, label in [("$%.0fbn"|format(book / 1000), "synthetic portfolio"), ("%d of %d"|format(breaches|length, checks|length), "limits breached"), ("%.2fx"|format(worst_liq), "lowest liquidity cover")] %}
-<g class="in" style="animation-delay:{{ 0.25 + loop.index0 * 0.15 }}s"><text x="{{ 48 + loop.index0 * 180 }}" y="272" font-size="32" font-weight="600" fill="#efefef">{{ value }}</text>
-<text x="{{ 48 + loop.index0 * 180 }}" y="297" font-size="15" fill="#a6adb4">{{ label }}</text></g>
+<g class="in" style="animation-delay:{{ 0.25 + loop.index0 * 0.15 }}s"><text x="{{ 48 + loop.index0 * 180 }}" y="272" font-size="32" font-weight="600" fill="#f4f1ec">{{ value }}</text>
+<text x="{{ 48 + loop.index0 * 180 }}" y="297" font-size="15" fill="#b0a99f">{{ label }}</text></g>
 {% endfor %}
-<g class="in" style="animation-delay:.8s"><rect x="48" y="332" width="510" height="64" rx="8" fill="#1b2229"/>
-<text x="68" y="359" font-size="15" fill="#a6adb4">New deal: ${{ "%g"|format(deal.fields.amount_mm) }}mm requested</text>
-<text x="68" y="383" font-size="18" font-weight="600" fill="#efefef">{% if result.blocking %}{{ "$%dmm is the most that fits within limits"|format(result.max_size) if result.max_size else "No size fits without $%dmm more cash"|format(result.cash_short|round(0, "ceil")) }}{% else %}Fits within every limit{% endif %}</text></g>
-<text x="620" y="64" font-size="17" font-weight="600" fill="#efefef">RBC ratio under stress, {{ worst_rbc_at[1] }}</text>
+<g class="in" style="animation-delay:.8s"><rect x="48" y="332" width="510" height="64" fill="#2a2622"/>
+<text x="68" y="359" font-size="15" fill="#b0a99f">New deal: ${{ "%g"|format(deal.fields.amount_mm) }}mm requested</text>
+<text x="68" y="383" font-size="18" font-weight="600" fill="#f4f1ec">{% if result.blocking %}{{ "$%dmm is the most that fits within limits"|format(result.max_size) if result.max_size else "No size fits without $%dmm more cash"|format(result.cash_short|round(0, "ceil")) }}{% else %}Fits within every limit{% endif %}</text></g>
+<text x="620" y="64" font-size="17" font-weight="600" fill="#f4f1ec">RBC ratio under stress, {{ worst_rbc_at[1] }}</text>
 {% for r in stress if r.legal_entity == worst_rbc_at[1] %}
 {% set y = 92 + loop.index0 * 30 %}
-<text x="{{ x0 - 12 }}" y="{{ y + 15 }}" font-size="15" text-anchor="end" fill="#a6adb4">{{ r.scenario }}</text>
-<rect class="bar" style="animation-delay:{{ 0.3 + loop.index0 * 0.1 }}s" x="{{ x0 }}" y="{{ y }}" width="{{ (r.rbc_ratio * scale)|round(1) }}" height="20" rx="3" fill="#338ced"/>
-<text x="1144" y="{{ y + 15 }}" font-size="15" text-anchor="end" fill="#efefef">{{ "%.0f"|format(r.rbc_ratio) }}%</text>
+<text x="{{ x0 - 12 }}" y="{{ y + 15 }}" font-size="15" text-anchor="end" fill="#b0a99f">{{ r.scenario }}</text>
+<rect class="bar" style="animation-delay:{{ 0.3 + loop.index0 * 0.1 }}s" x="{{ x0 }}" y="{{ y }}" width="{{ (r.rbc_ratio * scale)|round(1) }}" height="20" fill="#84a9c4"/>
+<text x="1144" y="{{ y + 15 }}" font-size="15" text-anchor="end" fill="#f4f1ec">{{ "%.0f"|format(r.rbc_ratio) }}%</text>
 {% endfor %}
 {% set lx = (x0 + chart_data.limits.rbc * scale)|round(1) %}
-<path d="M{{ lx }} 82V396" stroke="#efefef" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="{{ lx }}" y="416" font-size="14" text-anchor="middle" fill="#a6adb4">{{ "%g"|format(chart_data.limits.rbc) }}% limit</text>
+<path d="M{{ lx }} 82V396" stroke="#f4f1ec" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="{{ lx }}" y="416" font-size="14" text-anchor="middle" fill="#b0a99f">{{ "%g"|format(chart_data.limits.rbc) }}% limit</text>
 </svg>

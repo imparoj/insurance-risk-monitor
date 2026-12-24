@@ -8,31 +8,33 @@
 {% include "dashboard.css" %}
 </style>
 </head>
-<body><main>
-<h1>Insurance investment risk monitor</h1>
-<p class="muted">{% if not live %}<a href="sizer.html">Deal sizer</a> · <a href="../">Project home</a> · {% endif %}As of {{ as_of }}. Synthetic portfolio of three fictional insurers; stress sizes calibrated to FRED data. $ in millions.</p>
+<body>
+<header class="mast"><b>Insurance investment risk monitor</b><span>{{ as_of }}</span><span>Three fictional insurers, $ in millions</span>{% if not live %}<a href="sizer.html">Deal sizer</a><a href="../">Project home</a>{% endif %}</header>
 <div class="tabs" role="tablist" aria-label="Dashboard views">
 {% for id, name in [("overview", "Overview"), ("deal", "New deal"), ("stress", "Stress tests")] + ([("what-if", "What if")] if live else []) + [("holdings", "Holdings"), ("data", "Data checks")] %}
 <button type="button" role="tab" id="tab-{{ id }}" aria-controls="{{ id }}">{{ name }}</button>
 {% endfor %}
 </div>
-
+<main>
 <div role="tabpanel" id="overview" aria-labelledby="tab-overview">
-<section class="tiles">
-<div><span class="muted">General account book value</span><b>${{ "%.1f"|format(book / 1000) }}bn</b><span class="muted">{{ entities|length }} legal entities</span></div>
-<div><span class="muted">Limit breaches</span><b>{{ breaches|length }}</b><span class="muted">of {{ checks|length }} limits tested</span></div>
-<div><span class="muted">Lowest stressed RBC ratio</span><b>{{ "%.0f"|format(worst_rbc) }}%</b><span class="muted">{{ worst_rbc_at[1] }}, {{ worst_rbc_at[0]|lower }}</span></div>
-<div><span class="muted">Lowest liquidity coverage</span><b>{{ "%.2f"|format(worst_liq) }}x</b><span class="muted">{{ worst_liq_at[1] }}, {{ worst_liq_at[0]|lower }}</span></div>
-</section>
-
-<section><h2>Can {{ deal.fields.legal_entity }} buy the ${{ "%g"|format(deal.fields.amount_mm) }}mm {{ deal.fields.issuer }} deal?</h2>
-<p>{% if result.max_size %}Up to ${{ result.max_size }}mm fits within limits.{% else %}Not today. No size fits within limits.{% endif %} This is its 30-day cash in the worst scenario if it buys the full deal.</p>
-<div id="headline"></div></section>
-<section><h2>Risk limits</h2><p class="muted">Warning starts at 90% of a limit. Select a result to see what drives it.</p>
-<div class="scroll"><table id="limits"><tr><th>Measure</th><th class="n">Limit</th>{% for e in entities %}<th>{{ e }}</th>{% endfor %}</tr>
-{% for group in checks|groupby("metric") %}<tr><td>{{ group.list[0].description }}</td><td class="n">{{ group.list[0].direction }} {{ "%g"|format(group.list[0].limit) }}</td>{% for e in entities %}{% for r in group.list if r.legal_entity == e %}<td><button type="button" class="s cell {{ r.status }}" data-metric="{{ r.metric }}" data-entity="{{ e }}">{{ r.value|num(r.description) }} {{ r.status }}</button></td>{% endfor %}{% endfor %}</tr>
-{% endfor %}</table></div></section>
-
+{% set words = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"] %}
+{% set short = breaches|selectattr("metric", "eq", "stressed_liquidity")|list|length %}
+{% set weak_capital = breaches|selectattr("metric", "in", ["rbc_ratio", "stressed_rbc_ratio"])|list|length %}
+{% set top = checks|map(attribute="used")|max %}
+<h1>{% if short %}{{ words[short] if short < 10 else short }} of {{ (words[entities|length] if entities|length < 10 else entities|length)|string|lower }} insurers would fall short of {{ "its" if short == 1 else "their" }} cash limit in a crisis{% elif breaches %}{{ breaches|length }} of {{ checks|length }} limits are breached{% else %}Every insurer is within its limits{% endif %}</h1>
+<p class="lead">{{ worst_liq_at[1] }} is the weakest. In the {{ worst_liq_at[0]|lower }}, it could raise ${{ "%.2f"|format(worst_liq) }} for every $1 due within 30 days; the limit is ${{ "%.2f"|format(chart_data.limits.coverage) }}. {% if weak_capital %}Capital also breaches {{ weak_capital }} of its limits.{% else %}Capital is not the problem: it stays above its limits in every scenario.{% endif %}</p>
+<div class="front">
+<section><h2>{{ breaches|length }} of {{ checks|length }} limits breached</h2><p class="muted">Bars show how much of each limit is used; the upright mark is the limit. Select a figure to see what drives it.</p>
+<table id="limits"><tr><th>Limit</th>{% for e in entities %}<th><b>{{ e }}</b>${{ "%.1f"|format(chart_data.exposures.asset_class[e].values()|sum / 1000) }}bn</th>{% endfor %}</tr>
+{% for group in limit_rows %}<tr><td>{{ group[0].description }}<span class="muted">{{ group[0].direction }} {{ "%g"|format(group[0].limit) }}</span></td>{% for e in entities %}{% for r in group if r.legal_entity == e %}<td><button type="button" class="{{ r.status }}" data-metric="{{ r.metric }}" data-entity="{{ e }}"><span class="v">{{ r.value|num(r.description) }}</span>{% if r.status != "OK" %}<span class="s {{ r.status }}">{{ r.status }}</span>{% endif %}<span class="use"><i style="width:{{ (100 * r.used / top)|round(1) }}%"></i><u style="left:{{ (100 / top)|round(1) }}%"></u></span></button></td>{% endfor %}{% endfor %}</tr>
+{% endfor %}</table></section>
+<section><h2>Needs attention</h2><ul class="todo">
+<li><a href="#deal">A ${{ "%g"|format(deal.fields.amount_mm) }}mm deal awaits a decision</a><span>{{ deal.fields.legal_entity }} wants to buy {{ deal.fields.issuer }}. {% if result.max_size %}Up to ${{ result.max_size }}mm fits.{% else %}No size fits as proposed.{% endif %}</span></li>
+<li><a href="#stress">{{ worst_liq_at[1] }} {{ "runs out of cash" if worst_liq < 1 else "has the least cash" }} under stress</a><span>See each scenario, and what it would take to fail.</span></li>
+<li><a href="#holdings">{{ watch|length }} positions on the watchlist</a><span>${{ "{:,.0f}".format(watch_book) }}mm of book value, each with two or more warning signals.</span></li>
+<li><a href="#data">{{ exceptions|length }} data exceptions</a><span>Found and treated before any figure here was calculated.</span></li>
+</ul></section>
+</div>
 </div>
 
 <div role="tabpanel" id="deal" aria-labelledby="tab-deal">
@@ -127,7 +129,7 @@ Terms {{ "keyed by hand" if deal.origin == "manual" else "drafted by AI and appr
 {% for x in exceptions %}<tr><td>{{ x.control }}</td><td>{{ x.item }}</td><td>{{ x.detail }}</td><td>{{ x.treatment }}</td></tr>
 {% endfor %}</table></div></section>
 </div>
-<dialog id="drill" aria-labelledby="drill-title"><h2 id="drill-title"></h2><p class="muted" id="drill-note"></p><div id="drill-rows" class="chart"></div><form method="dialog"><button>Close</button></form></dialog>
+<dialog id="drill" aria-labelledby="drill-title"><h2 id="drill-title"></h2><p class="muted" id="drill-note"></p><div id="drill-rows" class="chart"></div><button type="button" id="drill-close">Close</button></dialog>
 </main>
 <script>
 const D = {{ chart_data|tojson }}, LIVE = {{ (live or false)|tojson }};

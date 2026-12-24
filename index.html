@@ -5,39 +5,44 @@
 <title>Insurance investment risk monitor</title>
 <meta name="description" content="Should a life insurer buy this deal, and how much? Capital, liquidity, stress and deal sizing on a synthetic portfolio.">
 <style>
-:root{color-scheme:light dark;--page:light-dark(#f6f6f5,#0b0e11);--ink:light-dark(#191919,#efefef);--muted:light-dark(#5f5f5f,#a6adb4);--line:light-dark(#d9d9d6,#2c343c);--accent:#2370cd}
-*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:17px/1.55 system-ui,sans-serif}
-main{max-width:1080px;margin:auto;padding:40px 20px 56px}.banner{display:block;width:100%;height:auto}
-h1{font-size:clamp(26px,4.5vw,38px);line-height:1.2;margin:36px 0 8px;text-wrap:balance}p{margin:0;max-width:65ch}
-.actions{display:flex;flex-wrap:wrap;gap:12px;margin:24px 0 44px}
-.actions a{padding:11px 18px;border-radius:8px;border:1px solid var(--line);color:inherit;text-decoration:none;font-weight:600}
-.actions a:first-child{background:var(--accent);border-color:var(--accent);color:#fff}.actions a:hover{border-color:var(--ink)}
-.flow{overflow-x:auto;margin:16px 0 44px;border-radius:14px}.flow img{display:block;width:100%;min-width:760px;height:auto}#how{font-size:26px}
-a:focus-visible,.flow:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-.points{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:28px;border-top:1px solid var(--line);padding-top:28px}
-h2{font-size:18px;margin:0 0 4px}.points p,footer{color:var(--muted);font-size:16px}footer{margin-top:44px;font-size:14px}
+@font-face{font-family:"Schibsted Grotesk";src:url(docs/schibsted-grotesk.woff2) format("woff2");font-weight:400 900;font-display:swap}
+:root{color-scheme:light dark;--page:light-dark(#e7e4df,#171513);--ink:light-dark(#161412,#efebe5);--muted:light-dark(#5a554e,#aba49a);--line:light-dark(#c3beb5,#423d37)}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:17px/1.5 "Schibsted Grotesk",Helvetica,Arial,sans-serif}
+.mast,main{padding-inline:max(16px,calc(50vw - 600px))}.mast{background:light-dark(#161412,#0a0908);color:#f4f1ec;font-weight:700;padding-block:16px}main{padding-bottom:56px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,430px);gap:32px 72px;padding:56px 0 64px;align-items:end}@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr);padding:36px 0 44px}}
+h1{font-size:clamp(34px,5.6vw,68px);line-height:1;letter-spacing:-.025em;margin:0 0 20px;text-wrap:balance}h2{font-size:23px;line-height:1.2;margin:0 0 6px}p{margin:0;max-width:62ch}.top p{font-size:20px}
+.actions a{display:block;padding:13px 0;border-top:1px solid var(--line);text-decoration:none}.actions a:first-child{border-top:2px solid var(--ink)}
+.actions b{display:block;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}.actions a:hover b{text-decoration-thickness:2px}.actions span{color:var(--muted);font-size:15px}
+section{border-top:2px solid var(--ink);padding-top:16px}.flow{overflow-x:auto;margin:18px 0 52px}.flow img{display:block;width:100%;min-width:760px;height:auto}
+a{color:inherit;text-underline-offset:3px}:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+dl{margin:16px 0 0}dl div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:4px 32px;padding:14px 0;border-top:1px solid var(--line)}dt{font-weight:700}dd{margin:0;max-width:62ch}@media(max-width:600px){dl div{grid-template-columns:minmax(0,1fr)}}
+footer{margin-top:40px;color:var(--muted);font-size:14px}
 </style>
 </head>
-<body><main>
-<img class="banner" src="output/hero.svg" width="1200" height="440" alt="Headline results: portfolio size, limits breached, liquidity cover, whether the new deal fits, and capital ratio under stress">
-<h1>Should a life insurer buy this deal, and how much?</h1>
-<p>A working answer for investment risk teams, from messy holdings data to a committee-ready memo.</p>
+<body>
+<header class="mast">Insurance investment risk monitor</header>
+<main>
+<div class="top">
+<div><h1>Should a life insurer buy this deal, and how much?</h1>
+<p>A working answer for investment risk teams, from messy holdings data to a committee-ready memo.</p></div>
 <nav class="actions" aria-label="Project">
-<a href="output/sizer.html">Try the deal sizer</a>
-<a href="output/dashboard.html">Open the dashboard</a>
-<a href="https://github.com/imparoj/insurance-risk-monitor/blob/main/output/memo.md">Read the memo</a>
-<a href="https://github.com/imparoj/insurance-risk-monitor">View the code</a>
+<a href="output/dashboard.html"><b>Open the dashboard</b><span>Three insurers against every limit, and what needs a decision</span></a>
+<a href="output/sizer.html"><b>Try the deal sizer</b><span>Change the terms and see whether the deal fits</span></a>
+<a href="https://github.com/imparoj/insurance-risk-monitor/blob/main/output/memo.md"><b>Read the memo</b><span>The one-page case for the investment committee</span></a>
+<a href="https://github.com/imparoj/insurance-risk-monitor"><b>View the code</b><span>Python and SQL, with the capital rules tested</span></a>
 </nav>
+</div>
 <section aria-labelledby="how">
 <h2 id="how">How it works</h2>
 <p>Holdings, market history and new deals feed one risk engine. AI-drafted terms count only once a person approves.</p>
 <div class="flow" tabindex="0" role="region" aria-label="Workflow diagram, scrolls sideways on small screens"><img src="docs/workflow.svg" width="1200" height="540" alt="Holdings pass SQL controls, FRED history sizes the stress shocks, and AI-drafted deal terms need evidence checks and a person's approval. All three feed the risk engine, which produces the dashboard and memo."></div>
 </section>
-<div class="points">
-<div><h2>Find bad data</h2><p>SQL controls catch duplicates, wrong ratings, bad prices and ledger breaks, and log every one.</p></div>
-<div><h2>Stress the book</h2><p>Nine scenarios test capital and liquidity, several sized from Federal Reserve data. A reverse stress test finds what it would take to fail.</p></div>
-<div><h2>Size the deal</h2><p>See every limit before and after, and the largest size that causes or worsens no breach. If nothing fits, see how much more cash it needs. <a href="output/sizer.html">Try your own terms</a>.</p></div>
-<div><h2>Keep AI in check</h2><p>Claude drafts deal terms with quotes as evidence. A person approves them before they count.</p></div>
-</div>
+<section><h2>What it does</h2><dl>
+<div><dt>Find bad data</dt><dd>SQL controls catch duplicates, wrong ratings, bad prices and ledger breaks, and log every one.</dd></div>
+<div><dt>Stress the book</dt><dd>Nine scenarios test capital and liquidity, several sized from Federal Reserve data. A reverse stress test finds what it would take to fail.</dd></div>
+<div><dt>Size the deal</dt><dd>See every limit before and after, and the largest size that causes or worsens no breach. If nothing fits, see how much more cash it needs. <a href="output/sizer.html">Try your own terms</a>.</dd></div>
+<div><dt>Keep AI in check</dt><dd>Claude drafts deal terms with quotes as evidence. A person approves them before they count.</dd></div>
+</dl></section>
 <footer>All holdings, insurers and deals are synthetic. Limits and default assumptions are illustrative.</footer>
-</main></body></html>
+</main>
+</body></html>

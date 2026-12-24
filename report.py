@@ -81,6 +81,7 @@ def build():
         lowest_rbc=metrics.rbc_ratio.min(), lowest_rbc_entity=metrics.rbc_ratio.idxmin(),
         worst_rbc=shocked.rbc_ratio.min(), worst_rbc_at=worst_rbc,
         worst_liq=shocked.liquidity_coverage.min(), worst_liq_at=worst_liq,
+        limit_rows=sorted((g.to_dict("records") for _, g in checks.groupby("metric")), key=lambda g: -max(r["used"] for r in g)),
         checks=checks.to_dict("records"), breaches=checks[checks.status == "Breach"].to_dict("records"),
         exceptions=exceptions.to_dict("records"), watch=watch.to_dict("records"), watch_book=watch.book_value.sum(),
         stress=stress.reset_index().to_dict("records"), scenarios=risk.scenarios(market),
