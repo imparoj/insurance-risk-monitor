@@ -20,6 +20,7 @@ A working answer for investment risk teams, from messy holdings data to a commit
 | Exposures sit in separate systems and don't tie to the ledger | One controlled view by entity, asset class, rating, sector, geography and liquidity tier, with every break logged | `controls.sql`, `report.py` |
 | A deal looks good alone but strains the enterprise | Capital, liquidity, duration and concentration before and after, plus the largest size that fits | `risk.py`: `assess_deal`, `output/sizer.html` |
 | Stress tests are slow to rebuild and hard to defend | Nine repeatable scenarios with stated assumptions, several sized from FRED history | `risk.py`: `scenarios` |
+| "What if you're wrong about that number?" takes days to answer | Run locally, sliders for withdrawals, rates, spreads, defaults and a credit line rerun the real model in moments | `app.py` |
 | Stress tests say what happens, not what it takes to fail | A reverse stress test finds how much worse each scenario must get before a limit breaks, cash runs out or regulators step in | `risk.py`: `reverse_stress` |
 | Models are hard to defend when challenged | Sourced factors, a second capital calculation and a sensitivity table | `output/validation.md` |
 | Limit breaches and weakening credits surface late | Limits warn at 90% of use, and a watchlist flags positions with two or more warning signs | `check_limits`, `watchlist` |
@@ -34,7 +35,7 @@ A $350mm data center deal looks fine on capital. But if policyholders cash out d
 
 Change the size, rating, spread, insurer or a backup credit line in the [live deal sizer](https://imparoj.github.io/insurance-risk-monitor/output/sizer.html). It runs in the browser on data exported by `sizer.py`, and a test checks it against the Python engine.
 
-[![Tour: in the deal sizer, $350mm fails for lack of cash, a $700mm credit line makes it fit, and a BB-rated CLO needs far more capital. Then the dashboard's stress, exposure and limit views](docs/tour.gif)](https://imparoj.github.io/insurance-risk-monitor/output/sizer.html)
+[![Tour: in the deal sizer, $350mm fails for lack of cash, a $700mm credit line makes it fit, and a BB-rated CLO needs far more capital. Then the dashboard: the cash shortfall, every scenario against its limits, and what it would take to fail](docs/tour.gif)](https://imparoj.github.io/insurance-risk-monitor/output/sizer.html)
 
 > [!NOTE]
 > All holdings, insurers and deals are synthetic. Limits, balance sheet inputs and default assumptions are illustrative. The market data used to size shocks is real (FRED).
@@ -50,6 +51,7 @@ Three streams feed one engine. **Holdings** are tested in SQL, and problems are 
 ```bash
 python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
 python report.py      # writes the dashboard, deal sizer, memo and banner to output/
+python app.py         # opens the dashboard at localhost:8000, with a What if tab that reruns the model
 python validation.py  # writes the validation note to output/
 python -m pytest -q
 ```
@@ -66,6 +68,8 @@ python report.py
 ```
 
 `extract` replaces `data/deal.json`, which ships with the same terms keyed by hand so the report runs without a key.
+
+`app.py` answers only on your own computer and never serves `data/`. The published site has the same dashboard without the What if tab.
 
 ## Details
 

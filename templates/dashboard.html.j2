@@ -5,12 +5,19 @@
 <title>Insurance investment risk monitor</title>
 <style>
 {% include "base.css" %}
+{% include "dashboard.css" %}
 </style>
 </head>
 <body><main>
 <h1>Insurance investment risk monitor</h1>
-<p class="muted">As of {{ as_of }}. Synthetic portfolio of three fictional insurers; stress sizes calibrated to FRED data. $ in millions.</p>
+<p class="muted">{% if not live %}<a href="sizer.html">Deal sizer</a> · <a href="../">Project home</a> · {% endif %}As of {{ as_of }}. Synthetic portfolio of three fictional insurers; stress sizes calibrated to FRED data. $ in millions.</p>
+<div class="tabs" role="tablist" aria-label="Dashboard views">
+{% for id, name in [("overview", "Overview"), ("deal", "New deal"), ("stress", "Stress tests")] + ([("what-if", "What if")] if live else []) + [("holdings", "Holdings"), ("data", "Data checks")] %}
+<button type="button" role="tab" id="tab-{{ id }}" aria-controls="{{ id }}">{{ name }}</button>
+{% endfor %}
+</div>
 
+<div role="tabpanel" id="overview" aria-labelledby="tab-overview">
 <section class="tiles">
 <div><span class="muted">General account book value</span><b>${{ "%.1f"|format(book / 1000) }}bn</b><span class="muted">{{ entities|length }} legal entities</span></div>
 <div><span class="muted">Limit breaches</span><b>{{ breaches|length }}</b><span class="muted">of {{ checks|length }} limits tested</span></div>
@@ -18,6 +25,17 @@
 <div><span class="muted">Lowest liquidity coverage</span><b>{{ "%.2f"|format(worst_liq) }}x</b><span class="muted">{{ worst_liq_at[1] }}, {{ worst_liq_at[0]|lower }}</span></div>
 </section>
 
+<section><h2>Can {{ deal.fields.legal_entity }} buy the ${{ "%g"|format(deal.fields.amount_mm) }}mm {{ deal.fields.issuer }} deal?</h2>
+<p>{% if result.max_size %}Up to ${{ result.max_size }}mm fits within limits.{% else %}Not today. No size fits within limits.{% endif %} This is its 30-day cash in the worst scenario if it buys the full deal.</p>
+<div id="headline"></div></section>
+<section><h2>Risk limits</h2><p class="muted">Warning starts at 90% of a limit. Select a result to see what drives it.</p>
+<div class="scroll"><table id="limits"><tr><th>Measure</th><th class="n">Limit</th>{% for e in entities %}<th>{{ e }}</th>{% endfor %}</tr>
+{% for group in checks|groupby("metric") %}<tr><td>{{ group.list[0].description }}</td><td class="n">{{ group.list[0].direction }} {{ "%g"|format(group.list[0].limit) }}</td>{% for e in entities %}{% for r in group.list if r.legal_entity == e %}<td><button type="button" class="s cell {{ r.status }}" data-metric="{{ r.metric }}" data-entity="{{ e }}">{{ r.value|num(r.description) }} {{ r.status }}</button></td>{% endfor %}{% endfor %}</tr>
+{% endfor %}</table></div></section>
+
+</div>
+
+<div role="tabpanel" id="deal" aria-labelledby="tab-deal">
 <section>
 <h2>New deal: {{ deal.fields.issuer }}</h2>
 <p>{% if result.blocking %}At ${{ "%g"|format(deal.fields.amount_mm) }}mm the deal breaches a limit or worsens a breach. {% if result.max_size %}<b>${{ result.max_size }}mm is the largest size that fits.</b>{% else %}<b>No size fits.</b> {{ deal.fields.legal_entity }} would need about ${{ result.cash_short|round(0, "ceil")|int }}mm more 30-day cash to meet its liquidity limit.{% endif %}{% else %}<b>${{ "%g"|format(deal.fields.amount_mm) }}mm fits within every limit.</b>{% endif %}
@@ -27,67 +45,84 @@ Terms {{ "keyed by hand" if deal.origin == "manual" else "drafted by AI and appr
 {% for r in deal_rows %}<tr><td>{{ r.description }}</td><td class="n">{{ r.direction }} {{ "%g"|format(r.limit) }}</td><td class="n">{{ r.value_before|num(r.description) }}</td><td class="n">{{ r.value_after|num(r.description) }}</td><td><span class="s {{ r.status_after }}">{{ r.status_after }}</span></td></tr>
 {% endfor %}</table></div>
 </section>
+<section><h2>What the deal does to cash</h2><p class="muted">{{ deal.fields.legal_entity }}, worst scenario for cash. Buying the deal uses up Treasuries, the easiest holdings to sell.</p>
+<div class="pair"><div><h3>Before</h3><div id="cash-before"></div></div><div><h3>After</h3><div id="cash-after"></div></div></div></section>
+</div>
 
+<div role="tabpanel" id="stress" aria-labelledby="tab-stress">
+<div class="controls"><label><input type="checkbox" id="with-deal"> Include the new deal</label></div>
+<section><h2>Every scenario against its limit</h2>
+<p class="muted">Select a cell to see its cash below. Capital limit {{ "%g"|format(chart_data.limits.rbc) }}%, cash limit {{ "%g"|format(chart_data.limits.coverage) }}x. Today's capital has a higher limit of its own, on the Overview tab.</p>
+<div class="legend"><span>Below limit</span><i class="ramp"></i><span>Above limit</span><span>&#9632; marks a breach</span></div>
+<div class="scroll"><table id="heat" class="heat"></table></div>
+<details><summary>All stress figures (without the new deal)</summary>
+<div class="scroll"><table><tr><th>Scenario</th><th>Entity</th><th class="n">Credit loss</th><th class="n">Market value change</th><th class="n">RBC ratio %</th><th class="n">Liquidity (x)</th></tr>
+{% for r in stress %}<tr><td>{{ r.scenario }}</td><td>{{ r.legal_entity }}</td><td class="n">{{ "{:,.0f}".format(r.loss) }}</td><td class="n">{{ "{:,.0f}".format(r.mv_change) }}</td><td class="n">{{ "%.0f"|format(r.rbc_ratio) }}</td><td class="n">{{ "%.2f"|format(r.liquidity_coverage) if r.liquidity_need else "no outflow" }}</td></tr>
+{% endfor %}</table></div>
+</details></section>
+<section><h2 id="flow-title"></h2><div id="flow" aria-live="polite"></div></section>
+<section><h2>What would it take to fail?</h2>
+<p class="muted">Every shock in a scenario grows together. 1x is the scenario as designed. Failing means cash no longer covers 30 days of outflows, or the RBC ratio drops to 100%, where regulators step in. Without the new deal.</p>
+<div class="controls"><label>Legal entity <select id="reverse-entity">{% for e in entities %}<option{% if e == deal.fields.legal_entity %} selected{% endif %}>{{ e }}</option>{% endfor %}</select></label></div>
+<div class="legend"><span><i class="dot open"></i>Limit breaks</span><span><i class="dot"></i>Insurer fails</span><span><i class="dash"></i>Scenario as designed (1x)</span></div>
+<div id="reverse" class="chart"></div>
+<details><summary>All breaking points and the shocks behind them</summary>
+<div class="scroll"><table><tr><th>Scenario</th><th>Entity</th><th class="n">Own limit breaks</th><th class="n">Fails</th><th>First to give</th><th>Shocks at failure</th></tr>
+{% for r in reverse %}{% set fails = r.failure_at <= max_scale %}<tr><td>{{ r.scenario }}</td><td>{{ r.legal_entity }}</td><td class="n">{{ "%.2f"|format(r.limit_at) }}x</td><td class="n">{% if fails and r.failure_at < 1 %}<span class="s Breach">{{ "%.2f"|format(r.failure_at) }}x</span>{% elif fails %}{{ "%.2f"|format(r.failure_at) }}x{% else %}over {{ max_scale }}x{% endif %}</td><td>{{ "Cash" if (r.failure_metric if fails else r.limit_metric) == "liquidity_coverage" else "Capital" }}</td><td>{{ r.shocks or "Holds" }}</td></tr>
+{% endfor %}</table></div>
+</details>
+<p class="muted">The other {{ reverse_total - reverse|length }} combinations stay within limits up to {{ max_scale }}x. Above 1x, more holdings are downgraded and each falls further: at 3x, three times as many fall three notches. That pattern is judgement, not estimated from data.</p></section>
+<section><h2>What each scenario assumes</h2>
+<ul>{% for s in scenarios %}<li><b>{{ s.name }}:</b> {{ s.rationale }}</li>{% endfor %}</ul>
+<p class="muted">Calibration: {% for m in market %}{{ m.series }} {{ "%.2f"|format(m.latest) }} on {{ m.latest_date }}, peak {{ "%.2f"|format(m.peak) }} on {{ m.peak_date }}{{ "; " if not loop.last }}{% endfor %}.</p></section>
+</div>
+
+{% if live %}
+<div role="tabpanel" id="what-if" aria-labelledby="tab-what-if">
+<div class="what-if">
+<section><form id="what-if-form">
+<label>Start from <select id="preset"></select></label>
+<label>Policyholders who cash out <output></output><input type="range" name="lapse" min="0" max="0.6" step="0.01" value="0.3"></label>
+<label>Interest rates <output></output><input type="range" name="rate_bp" min="-300" max="400" step="10" value="200"></label>
+<label>Credit spreads (Baa) <output></output><input type="range" name="baa_bp" min="0" max="800" step="10" value="150"></label>
+<label>Defaults and downgrades, against a recession <output></output><input type="range" name="credit" min="0" max="3" step="0.1" value="1"></label>
+<label>Stock losses <output></output><input type="range" name="equity_fall" min="0" max="0.6" step="0.01" value="0.35"></label>
+<label>US dollar fall <output></output><input type="range" name="usd_fall" min="0" max="0.3" step="0.01" value="0.05"></label>
+<label>New credit line, each insurer <output></output><input type="range" name="credit_line" min="0" max="3000" step="25" value="0"></label>
+<label class="check"><input type="checkbox" name="with_deal"> Include the new deal</label>
+</form></section>
+<div>
+<section><h2>Result</h2><div class="scroll"><table id="what-if-table"></table></div><p id="what-if-error" class="error" role="alert"></p></section>
+<section><h2>30-day cash</h2><div class="controls"><label>Legal entity <select id="what-if-entity">{% for e in entities %}<option{% if e == deal.fields.legal_entity %} selected{% endif %}>{{ e }}</option>{% endfor %}</select></label></div><div id="what-if-flow" aria-live="polite"></div></section>
+</div></div>
+<p class="muted" style="margin-top:20px">Each change reruns the Python risk engine on this computer. At 1.0x, defaults and downgrades match the credit recession. Property refinancing losses are left out here; the CRE refinancing scenario on the Stress tests tab has them.</p>
+</div>
+{% endif %}
+
+<div role="tabpanel" id="holdings" aria-labelledby="tab-holdings">
 <div class="controls">
 <label>Legal entity <select id="entity">{% for e in entities %}<option{% if e == deal.fields.legal_entity %} selected{% endif %}>{{ e }}</option>{% endfor %}</select></label>
 <label>Exposure by <select id="dim">{% for k, v in dimensions.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
 </div>
-<div class="pair">
-<section><h2>RBC ratio under stress</h2><p class="muted">Capital held as % of required (company action level). Dashed line: {{ "%g"|format(chart_data.rbc_limit) }}% limit.</p><div id="rbc" class="chart"></div></section>
 <section><h2>Exposure</h2><p class="muted">Book value, $mm. Hover for share of the entity.</p><div id="exposure" class="chart"></div></section>
-</div>
-
-<section><h2>Risk limits</h2><p class="muted">Warning starts at 90% of a limit.</p>
-<div class="scroll"><table><tr><th>Measure</th><th class="n">Limit</th>{% for e in entities %}<th>{{ e }}</th>{% endfor %}</tr>
-{% for group in checks|groupby("metric") %}<tr><td>{{ group.list[0].description }}</td><td class="n">{{ group.list[0].direction }} {{ "%g"|format(group.list[0].limit) }}</td>{% for e in entities %}{% for r in group.list if r.legal_entity == e %}<td><span class="s {{ r.status }}">{{ r.value|num(r.description) }} {{ r.status }}</span></td>{% endfor %}{% endfor %}</tr>
-{% endfor %}</table></div></section>
-
-<section><h2>Stress results</h2>
-<div class="scroll"><table><tr><th>Scenario</th><th>Entity</th><th class="n">Credit loss</th><th class="n">Market value change</th><th class="n">RBC ratio %</th><th class="n">Liquidity (x)</th></tr>
-{% for r in stress %}<tr><td>{{ r.scenario }}</td><td>{{ r.legal_entity }}</td><td class="n">{{ "{:,.0f}".format(r.loss) }}</td><td class="n">{{ "{:,.0f}".format(r.mv_change) }}</td><td class="n">{{ "%.0f"|format(r.rbc_ratio) }}</td><td class="n">{{ "%.2f"|format(r.liquidity_coverage) if r.liquidity_need else "no outflow" }}</td></tr>
-{% endfor %}</table></div>
-<h2 style="margin-top:20px">What each scenario assumes</h2>
-<ul>{% for s in scenarios %}<li><b>{{ s.name }}:</b> {{ s.rationale }}</li>{% endfor %}</ul>
-<p class="muted">Calibration: {% for m in market %}{{ m.series }} {{ "%.2f"|format(m.latest) }} on {{ m.latest_date }}, peak {{ "%.2f"|format(m.peak) }} on {{ m.peak_date }}{{ "; " if not loop.last }}{% endfor %}.</p></section>
-
-<section><h2>Reverse stress test: what would it take to fail?</h2>
-<p class="muted">Every shock in a scenario is scaled together until something gives. 1.00x is the scenario above. Failure means cash no longer covers 30 days of outflows, or the RBC ratio drops to 100%, where regulators step in.</p>
-<div class="scroll"><table><tr><th>Scenario</th><th>Entity</th><th class="n">Own limit breaks</th><th class="n">Fails</th><th>First to give</th><th>Shocks at failure</th></tr>
-{% for r in reverse %}{% set fails = r.failure_at <= max_scale %}<tr><td>{{ r.scenario }}</td><td>{{ r.legal_entity }}</td><td class="n">{{ "%.2f"|format(r.limit_at) }}x</td><td class="n">{% if fails and r.failure_at < 1 %}<span class="s Breach">{{ "%.2f"|format(r.failure_at) }}x</span>{% elif fails %}{{ "%.2f"|format(r.failure_at) }}x{% else %}over {{ max_scale }}x{% endif %}</td><td>{{ "Cash" if (r.failure_metric if fails else r.limit_metric) == "liquidity_coverage" else "Capital" }}</td><td>{{ r.shocks or "Holds" }}</td></tr>
-{% endfor %}</table></div>
-<p class="muted">The other {{ reverse_total - reverse|length }} combinations stay within limits up to {{ max_scale }}x. Above 1x, more holdings are downgraded and each falls further: at 3x, three times as many fall three notches. That pattern is judgement, not estimated from data.</p></section>
-
 <section><h2>Watchlist</h2><p class="muted">{{ watch|length }} positions, ${{ "{:,.0f}".format(watch_book) }}mm book value, each with at least two warning signals.</p>
 <div class="scroll"><table><tr><th>Position</th><th>Entity</th><th>Class</th><th>NAIC</th><th class="n">Book $mm</th><th>Signals</th></tr>
 {% for r in watch %}<tr><td>{{ r.position_id }}</td><td>{{ r.legal_entity }}</td><td>{{ r.asset_class }}</td><td>{{ r.naic }}</td><td class="n">{{ "%.1f"|format(r.book_value) }}</td><td>{{ r.reasons }}</td></tr>
 {% endfor %}</table></div></section>
+</div>
 
+<div role="tabpanel" id="data" aria-labelledby="tab-data">
 <section><h2>Data exceptions</h2>
 <div class="scroll"><table><tr><th>Control</th><th>Item</th><th>Detail</th><th>Treatment</th></tr>
 {% for x in exceptions %}<tr><td>{{ x.control }}</td><td>{{ x.item }}</td><td>{{ x.detail }}</td><td>{{ x.treatment }}</td></tr>
 {% endfor %}</table></div></section>
+</div>
+<dialog id="drill" aria-labelledby="drill-title"><h2 id="drill-title"></h2><p class="muted" id="drill-note"></p><div id="drill-rows" class="chart"></div><form method="dialog"><button>Close</button></form></dialog>
 </main>
 <script>
-const D = {{ chart_data|tojson }}, $ = id => document.getElementById(id);
-function bars(el, data, fmt, tip, limit) {
-  const max = Math.max(...Object.values(data), limit || 0);
-  el.replaceChildren(...Object.entries(data).map(([k, v]) => {
-    const row = document.createElement('div'), bar = document.createElement('div'), track = document.createElement('div');
-    const name = document.createElement('span'), val = document.createElement('span');
-    row.className = 'row'; row.tabIndex = 0; row.title = tip(k, v); track.className = 'track'; bar.className = 'bar';
-    bar.style.width = Math.max(0, 100 * v / max) + '%'; name.textContent = k; val.textContent = fmt(v); val.className = 'n';
-    track.append(bar);
-    if (limit) { const l = document.createElement('div'); l.className = 'limit'; l.style.left = 100 * limit / max + '%'; track.append(l); }
-    row.append(name, track, val); return row;
-  }));
-}
-function draw() {
-  const e = $('entity').value, dim = $('dim').value, x = D.exposures[dim][e];
-  const total = Object.values(x).reduce((a, b) => a + b, 0);
-  bars($('rbc'), D.rbc[e], v => v.toFixed(0) + '%', (k, v) => `${k}: ${v}% vs ${D.rbc_limit}% limit`, D.rbc_limit);
-  const ordered = ['naic', 'liquidity_tier'].includes(dim) ? x : Object.fromEntries(Object.entries(x).sort((a, b) => b[1] - a[1]));
-  bars($('exposure'), ordered, v => Math.round(v).toLocaleString(), (k, v) => `${k}: $${v.toLocaleString()}mm, ${(100 * v / total).toFixed(1)}%`);
-}
-$('entity').onchange = $('dim').onchange = draw; draw();
+const D = {{ chart_data|tojson }}, LIVE = {{ (live or false)|tojson }};
+{% if live %}const PRESETS = {{ presets|tojson }};
+{% endif %}
+{% include "dashboard.js" %}
 </script>
 </body></html>

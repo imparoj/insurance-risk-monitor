@@ -95,6 +95,14 @@ def scenarios(market):
     ]
 
 
+def custom_scenario(market, lapse, rate_bp, baa_bp, equity_fall, usd_fall, credit):
+    """A what-if scenario. `credit` scales the credit recession's defaults and downgrades: 0 is none, 1 is that scenario."""
+    recession = next(s for s in scenarios(market) if s.name == "Credit recession")
+    scaled = scale_shocks(recession, credit, market.set_index("series").latest["DGS10"])
+    return replace(scaled, name="What if", rationale="", years=recession.years * min(1, credit), lapse=lapse,
+                   rate_bp=rate_bp, baa_bp=baa_bp, equity_fall=equity_fall, usd_fall=usd_fall)
+
+
 def load():
     """Return (positions, liabilities, derivatives, market, limits, exceptions) after SQL controls."""
     csv = {n: pd.read_csv(DATA / f"{n}.csv") for n in
@@ -199,13 +207,15 @@ def evaluate(pos, liab, deriv, s, treasury_10y):
     tier = pos.liquidity_tier
     cash = (pos.market_value + r.mv_change) * tier.map(SELLABLE_30D) * r.saleable * (1 - tier.map(SALE_HAIRCUT))
     fx = deriv[deriv.instrument == "FX swap"].groupby("legal_entity").notional.sum()
-    collateral = (fx * s.usd_fall).reindex(liab.index, fill_value=0) + \
-        (deriv.groupby("legal_entity").dv01.sum() * s.rate_bp).reindex(liab.index, fill_value=0).clip(lower=0)
-    need = liab.surrenderable * s.lapse + collateral
+    fx_margin = (fx * s.usd_fall).reindex(liab.index, fill_value=0)
+    swap_margin = (deriv.groupby("legal_entity").dv01.sum() * s.rate_bp).reindex(liab.index, fill_value=0).clip(lower=0)
+    withdrawals = liab.surrenderable * s.lapse
+    need = withdrawals + swap_margin + fx_margin
     sources = cash.groupby(ent).sum() + liab.get("credit_line", 0)      # optional: committed, undrawn credit
     return pd.DataFrame({"loss": loss, "mv_change": r.mv_change.groupby(ent).sum(), "c1": c1o + c1cs,
                          "size_factor": size, "tac": tac, "required_capital": required, "rbc_ratio": 100 * tac / required,
-                         "liquid_sources": sources, "liquidity_need": need,
+                         "liquid_sources": sources, "liquidity_need": need, "withdrawals": withdrawals,
+                         "swap_margin": swap_margin, "fx_margin": fx_margin,
                          "liquidity_coverage": sources / need.where(need > 0)}).rename_axis("legal_entity")
 
 

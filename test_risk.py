@@ -322,3 +322,48 @@ def test_reverse_stress_finds_the_breaking_point(book):
     for r in failing.itertuples():
         at = risk.evaluate(pos, liab, deriv, risk.scale_shocks(named[r.scenario], r.failure_at, t10), t10)
         assert at.loc[r.legal_entity, r.failure_metric] == pytest.approx(risk.FAILURE[r.failure_metric], rel=.01)
+
+
+def test_local_app_reruns_the_engine(book):
+    """The What if presets must equal the dashboard's scenarios, bad input is refused, and private files are not served."""
+    import http.client
+    import threading
+    from app import make_server, presets
+    server = make_server(0)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+
+    def call(method, path, body=None, host="localhost"):
+        c = http.client.HTTPConnection("127.0.0.1", server.server_port)
+        c.request(method, path, body if body is None else json.dumps(body), {"Host": host})
+        reply = c.getresponse()
+        return reply.status, reply.read()
+
+    try:
+        pos, liab, deriv, market, limits, _ = book
+        stress = risk.measure(pos, liab, deriv, market)[1]
+        for name, shocks in presets(market).items():
+            status, body = call("POST", "/api/what-if", shocks | {"credit_line": 0, "with_deal": False})
+            assert status == 200, body
+            for entity, got in json.loads(body).items():
+                want = stress.loc[name, entity]
+                assert [got["rbc"], got["coverage"], got["loss"]] == pytest.approx(
+                    [want.rbc_ratio, want.liquidity_coverage, want.loss], abs=1e-3), (name, entity)
+        ask = shocks | {"credit_line": 500, "with_deal": True}
+        more, less = (json.loads(call("POST", "/api/what-if", ask | {"credit_line": x})[1])["Sample Life"] for x in (500, 0))
+        assert more["sources"] - less["sources"] == pytest.approx(500)
+        for bad in (ask | {"lapse": 2}, ask | {"lapse": "0.1"}, ask | {"lapse": float("nan")}, {"lapse": .1}, [], ask | {"with_deal": 1}):
+            assert call("POST", "/api/what-if", bad)[0] == 400, bad
+        page = call("GET", "/output/dashboard.html")[1]
+        assert b'id="what-if-form"' in page and b'id="what-if-form"' not in (risk.DATA.parent / "output" / "dashboard.html").read_bytes()
+        assert call("GET", "/index.html")[0] == call("GET", "/output/sizer.html")[0] == 200
+        assert {call("GET", p)[0] for p in ("/data/positions.csv", "/output/../data/deal.json", "/.git/config", "/output/%2e%2e/risk.py")} == {404}
+        assert call("GET", "/", host="evil.example")[0] == 403
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_cash_calls_add_up(book):
+    pos, liab, deriv, market, *_ = book
+    stress = risk.measure(pos, liab, deriv, market)[1]
+    assert (stress.withdrawals + stress.swap_margin + stress.fx_margin).to_numpy() == pytest.approx(stress.liquidity_need.to_numpy())

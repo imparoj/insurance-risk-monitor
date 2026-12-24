@@ -1,5 +1,4 @@
 """Run everything and write output/: dashboard.html and sizer.html (interactive), memo.md (committee one-pager), hero.svg (README)."""
-import json
 from math import ceil
 from pathlib import Path
 
@@ -16,6 +15,50 @@ DIMENSIONS = {"asset_class": "Asset class", "naic": "NAIC designation", "sector"
 RATINGS = "AAA AA+ AA AA- A+ A A- BBB+ BBB BBB- BB+ BB BB- B+ B B- CCC+ CCC CCC- D".split()
 
 
+def cash_flows(stress):
+    """What each scenario does to capital and cash, by scenario then entity, for the dashboard's charts."""
+    cols = {"rbc_ratio": "rbc", "liquidity_coverage": "coverage", "loss": "loss", "liquid_sources": "sources",
+            "withdrawals": "withdrawals", "swap_margin": "swaps", "fx_margin": "fx", "liquidity_need": "need"}
+    t = stress[list(cols)].rename(columns=cols).astype(float).round(6)
+    t = t.astype(object).where(t.notna(), None)                       # no outflow means no coverage ratio
+    return {s: t.xs(s, level="scenario").to_dict("index") for s in t.index.unique("scenario")}
+
+
+def drivers(pos, market, worst_capital):
+    """The largest holdings behind each limit, by metric then entity: [label, amount]. Cash is explained by its own chart."""
+    scenario = {s.name: s for s in risk.scenarios(market)}
+    t10 = market.set_index("series").latest["DGS10"]
+    grade, book = pos.naic.str[0], pos.book_value
+    amount = {
+        "big_pct": book.where(grade.isin(list("3456"))), "cre_pct": book.where(pos.asset_class.isin(risk.CRE)),
+        "illiquid_pct": book.where(pos.liquidity_tier == 4),
+        "residual_alt_pct": book.where(pos.naic.isin(["EQUITY", "RESIDUAL"])),
+        "top_issuer_pct": book.where(pos.asset_class != "Treasury"),
+        "duration_gap": pos.market_value * pos.rate_duration / 1e4,
+        "rbc_ratio": risk.position_results(pos, risk.BASE, t10).c1}
+    out = {}
+    for entity, mine in pos.groupby("legal_entity"):
+        loss = risk.position_results(mine, scenario[worst_capital[entity]], t10).loss
+        for metric, values in (amount | {"stressed_rbc_ratio": loss}).items():
+            values = values.reindex(mine.index).dropna()
+            if metric == "top_issuer_pct":
+                top = values.groupby(mine.issuer).sum().nlargest(8)
+                rows = [[issuer, round(v, 1)] for issuer, v in top.items()]
+            else:
+                rows = [[f"{mine.position_id[i]} · {mine.issuer[i]} · {mine.asset_class[i]}, NAIC {mine.naic[i]}",
+                         round(v, 3 if metric == "duration_gap" else 1)] for i, v in values.nlargest(8).items()]
+            out.setdefault(metric, {})[entity] = rows
+    return out
+
+
+def render(name, context):
+    env = Environment(loader=FileSystemLoader(HERE / "templates"), autoescape=not name.startswith("memo"),
+                      trim_blocks=True, lstrip_blocks=True)
+    env.policies["json.dumps_kwargs"] = {"sort_keys": False}      # keep scenario order in the charts
+    env.filters["num"] = lambda value, what: f"{value:.{3 if 'coverage' in what else 2}f}"      # 1.497 is not 1.50
+    return env.get_template(name).render(context)
+
+
 def build():
     pos, liab, deriv, market, limits, exceptions = risk.load()
     metrics, stress = risk.measure(pos, liab, deriv, market)
@@ -25,8 +68,11 @@ def build():
     result = risk.assess_deal(pos, liab, deriv, market, limits, deal["fields"])
 
     reverse = risk.reverse_stress(pos, liab, deriv, market, limits)
+    with_deal = risk.measure(risk.add_deal(pos, deal["fields"]), liab, deriv, market)[1]
     shocked = stress.drop(index="Today", level="scenario")
     worst_rbc, worst_liq = shocked.rbc_ratio.idxmin(), shocked.liquidity_coverage.idxmin()
+    worst_capital = {e: shocked.rbc_ratio.xs(e, level="legal_entity").idxmin() for e in liab.index}
+    floor = limits.set_index("metric").limit
     exposures = {dim: {e: g.groupby(dim).book_value.sum().rename(index=str).round(1).to_dict()
                        for e, g in pos.groupby("legal_entity")} for dim in DIMENSIONS}
     context = dict(
@@ -40,19 +86,18 @@ def build():
         reverse=reverse[reverse.limit_at <= risk.MAX_SCALE].to_dict("records"), reverse_total=len(reverse),
         max_scale=risk.MAX_SCALE, market=market.to_dict("records"), deal=deal, result=result, deal_rows=result["table"].to_dict("records"),
         dimensions=DIMENSIONS, sizer=sizer_data(pos, liab, deriv, market, limits), ratings=list(zip(risk.BOND, RATINGS)),
-        chart_data=dict(exposures=exposures, rbc_limit=float(limits.set_index("metric").limit["stressed_rbc_ratio"]),
-                        rbc={e: stress.xs(e, level="legal_entity").rbc_ratio.round(1).to_dict() for e in liab.index}))
-    env = Environment(loader=FileSystemLoader(HERE / "templates"), autoescape=True, trim_blocks=True,
-                      lstrip_blocks=True)
-    env.policies["json.dumps_kwargs"] = {"sort_keys": False}      # keep scenario order in the chart
-    env.filters["num"] = lambda value, what: f"{value:.{3 if 'coverage' in what else 2}f}"      # 1.497 is not 1.50
-    plain = env.overlay(autoescape=False)
+        chart_data=dict(
+            exposures=exposures, limits=dict(rbc=float(floor["stressed_rbc_ratio"]), coverage=float(floor["stressed_liquidity"])),
+            stress=cash_flows(stress), with_deal=cash_flows(with_deal), drivers=drivers(pos, market, worst_capital),
+            worst_capital=worst_capital, entities=list(liab.index), deal_entity=deal["fields"]["legal_entity"],
+            worst_cash={e: shocked.liquidity_coverage.xs(e, level="legal_entity").idxmin() for e in liab.index},
+            max_scale=risk.MAX_SCALE,
+            reverse=[[r.scenario, r.legal_entity, *(round(x, 6) if x <= risk.MAX_SCALE else None for x in (r.limit_at, r.failure_at))]
+                     for r in reverse.itertuples()]))
     out = HERE / "output"
     out.mkdir(exist_ok=True)
-    (out / "dashboard.html").write_text(env.get_template("dashboard.html.j2").render(context))
-    (out / "sizer.html").write_text(env.get_template("sizer.html.j2").render(context))
-    (out / "hero.svg").write_text(env.get_template("hero.svg.j2").render(context))
-    (out / "memo.md").write_text(plain.get_template("memo.md.j2").render(context))
+    for name in ("dashboard.html", "sizer.html", "hero.svg", "memo.md"):
+        (out / name).write_text(render(f"{name}.j2", context))
     return context
 
 

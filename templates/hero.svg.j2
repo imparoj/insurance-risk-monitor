@@ -27,7 +27,7 @@
 <rect class="bar" style="animation-delay:{{ 0.3 + loop.index0 * 0.1 }}s" x="{{ x0 }}" y="{{ y }}" width="{{ (r.rbc_ratio * scale)|round(1) }}" height="20" rx="3" fill="#338ced"/>
 <text x="1144" y="{{ y + 15 }}" font-size="15" text-anchor="end" fill="#efefef">{{ "%.0f"|format(r.rbc_ratio) }}%</text>
 {% endfor %}
-{% set lx = (x0 + chart_data.rbc_limit * scale)|round(1) %}
+{% set lx = (x0 + chart_data.limits.rbc * scale)|round(1) %}
 <path d="M{{ lx }} 82V396" stroke="#efefef" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="{{ lx }}" y="416" font-size="14" text-anchor="middle" fill="#a6adb4">{{ "%g"|format(chart_data.rbc_limit) }}% limit</text>
+<text x="{{ lx }}" y="416" font-size="14" text-anchor="middle" fill="#a6adb4">{{ "%g"|format(chart_data.limits.rbc) }}% limit</text>
 </svg>
