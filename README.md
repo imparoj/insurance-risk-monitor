@@ -1,4 +1,4 @@
-<p align="center"><a href="https://imparoj.github.io/insurance-risk-monitor/"><img src="output/hero.svg" width="100%" alt="Insurance investment risk monitor: headline results and capital ratio today and under nine stress scenarios"></a></p>
+<p align="center"><a href="https://imparoj.github.io/insurance-risk-monitor/"><img src="output/hero.svg" width="100%" alt="Insurance Investment Risk Monitor: headline results and capital ratio today and under nine stress scenarios"></a></p>
 
 <p align="center">
 <img alt="Python" src="https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white">

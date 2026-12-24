@@ -1,6 +1,6 @@
 {% set x0, scale = 790, 280 / 400 %}
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" role="img" aria-labelledby="t d" font-family="Schibsted Grotesk,Helvetica Neue,system-ui,-apple-system,Segoe UI,sans-serif">
-<title id="t">Insurance investment risk monitor</title>
+<title id="t">Insurance Investment Risk Monitor</title>
 <desc id="d">${{ "%.0f"|format(book / 1000) }}bn synthetic general account. {{ breaches|length }} of {{ checks|length }} limits breached. Lowest stressed RBC ratio {{ "%.0f"|format(worst_rbc) }}%. New deal: ${{ "%g"|format(deal.fields.amount_mm) }}mm requested, {{ "$%dmm fits"|format(result.max_size) if result.max_size else "no size fits within limits" }}.</desc>
 <style>
 .bar{transform-box:fill-box;transform-origin:left;animation:grow 1.1s cubic-bezier(.2,.8,.2,1) backwards}
@@ -9,8 +9,8 @@
 @media(prefers-reduced-motion:reduce){.bar,.in{animation:none}}
 </style>
 <rect width="1200" height="440" fill="#161412"/>
-<g class="in"><text x="48" y="88" font-size="40" font-weight="700" fill="#f4f1ec">Insurance investment</text>
-<text x="48" y="134" font-size="40" font-weight="700" fill="#f4f1ec">risk monitor</text>
+<g class="in"><text x="48" y="88" font-size="40" font-weight="700" fill="#f4f1ec">Insurance Investment</text>
+<text x="48" y="134" font-size="40" font-weight="700" fill="#f4f1ec">Risk Monitor</text>
 <text x="48" y="172" font-size="18" fill="#b0a99f">Capital, liquidity, stress and new-deal decisions</text>
 <text x="48" y="197" font-size="18" fill="#b0a99f">for a life insurer's general account</text></g>
 {% for value, label in [("$%.0fbn"|format(book / 1000), "synthetic portfolio"), ("%d of %d"|format(breaches|length, checks|length), "limits breached"), ("%.2fx"|format(worst_liq), "lowest liquidity cover")] %}

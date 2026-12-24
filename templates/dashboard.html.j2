@@ -2,14 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Insurance investment risk monitor</title>
+<title>Insurance Investment Risk Monitor</title>
 <style>
 {% include "base.css" %}
 {% include "dashboard.css" %}
 </style>
 </head>
 <body>
-<header class="mast"><b>Insurance investment risk monitor</b><span>{{ as_of }}</span><span>Three fictional insurers, $ in millions</span>{% if not live %}<a href="sizer.html">Deal sizer</a><a href="../">Project home</a>{% endif %}</header>
+<header class="mast"><b>Insurance Investment Risk Monitor</b><span>{{ as_of }}</span><span>Three fictional insurers, $ in millions</span>{% if not live %}<a href="sizer.html">Deal sizer</a><a href="../">Project home</a>{% endif %}</header>
 <div class="tabs" role="tablist" aria-label="Dashboard views">
 {% for id, name in [("overview", "Overview"), ("deal", "New deal"), ("stress", "Stress tests")] + ([("what-if", "What if")] if live else []) + [("holdings", "Holdings"), ("data", "Data checks")] %}
 <button type="button" role="tab" id="tab-{{ id }}" aria-controls="{{ id }}">{{ name }}</button>
